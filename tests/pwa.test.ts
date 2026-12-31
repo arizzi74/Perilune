@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {copyFile,mkdir,mkdtemp,readFile,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {test} from 'node:test'
 import {runInNewContext} from 'node:vm'
-import {versionedWorker} from '../scripts/pwa-build.mjs'
+import {versionedWorker,writePortraits} from '../scripts/pwa-build.mjs'
 
 // No network is available in this worker fixture. Count respondWith calls,
 // including cases where the worker might have tried to forward a request.
@@ -46,6 +48,44 @@ test('Only public files from this installation can enter the worker response pat
   assert.equal(responds('?api_key=fixture',{mode:'navigate'}),false)
   assert.equal(responds('?code=fixture',{mode:'navigate'}),false)
  }
+})
+
+test('Target images prefer the network and recover the original Moon from offline portraits',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'perilune-portraits-'))
+ t.after(()=>rm(dir,{recursive:true,force:true}))
+ await mkdir(join(dir,'maps'))
+ await mkdir(join(dir,'thumbs'))
+ const moon='thumbs/moon.webp',pack='maps/portraits.bin'
+ // Earth sorts first, so recovering the Moon also checks the byte offset.
+ for(const file of ['thumbs/earth.webp',moon])
+  await copyFile(new URL('../public/'+file,import.meta.url),join(dir,file))
+ await writePortraits(dir)
+
+ const root='https://static.example/perilune/play/'
+ let handler:(event:object)=>void=()=>assert.fail('Missing fetch handler')
+ const self={location:{href:root+'sw.js'},registration:{scope:root},
+  addEventListener(name:string,listener:typeof handler){if(name==='fetch')handler=listener}}
+ const live=new Response('online')
+ let online=true
+ const fetch=async()=>{if(!online)throw new TypeError('Offline');return live}
+ const caches={match:async(url:string)=>url===root+pack?new Response(await readFile(join(dir,pack))):undefined}
+ const template=await readFile(new URL('../public/sw.js',import.meta.url),'utf8')
+ runInNewContext(versionedWorker(template,{files:[[pack,'']],scope:'./'}),{URL,self,caches,fetch,TextDecoder,Response})
+ function request(file:string,options:object={}){
+  let result:Promise<Response>|undefined
+  handler({request:{url:new URL(file,root).href,method:'GET',destination:'image',headers:new Headers(),...options},
+   respondWith(work:Promise<Response>){result=work}})
+  return result
+ }
+ assert.equal(await request(moon),live)
+ online=false
+ const image=await request(moon)
+ assert.ok(image)
+ assert.equal(image.headers.get('content-type'),'image/webp')
+ assert.deepEqual(Buffer.from(await image.arrayBuffer()),await readFile(join(dir,moon)))
+ for(const file of ['globes/moon.webp','../'+moon,moon+'?token=fixture'])assert.equal(request(file),undefined)
+ assert.equal(request(moon,{destination:''}),undefined)
+ assert.equal(request(moon,{headers:new Headers({authorization:'Bearer fixture'})}),undefined)
 })
 
 // Keep native event timing faithful without triggering an OS prompt in CI.

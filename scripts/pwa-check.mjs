@@ -33,6 +33,7 @@ assert.ok(worker===versionedWorker(template,pack),'Rebuild the production worker
 const integrity=data=>'sha256-'+createHash('sha256').update(data).digest('base64')
 const startup=new Map(pack.files)
 assert.equal(startup.size,pack.files.length)
+assert.ok(startup.has('maps/portraits.bin'),'Missing offline target portraits')
 let total=0
 for(const [file,expected] of startup){
  assert.match(file,/^(index\.html|manifest\.webmanifest|mark\.svg|posters\/1\.webp|(?:maps|assets|icons)\/[\w.-]+)$/)
@@ -148,6 +149,12 @@ try{
   // the native pipeline finishes compiling. Require an actual WebGPU
   // frame in the native run, even when it takes longer than startup.
   await p.locator(canvas).waitFor({state:'visible',timeout:native?180000:15000})
+  const [src,width,height]=await p.locator('#target-img').evaluate(async image=>{
+   await image.decode()
+   return [image.currentSrc,image.naturalWidth,image.naturalHeight]
+  })
+  assert.equal(src,base+'thumbs/moon.webp')
+  assert.ok(width>0&&height>0,'Missing Moon portrait on '+(restore?'offline restore':'online startup'))
   return res
  }
  await launch()
@@ -232,6 +239,7 @@ try{
  await check('mark.svg',{headers:{range:'bytes=0-8'}},false)
  await check('mark.svg?session=fixture',{},false)
  await check('mark.svg',{},true)
+ await check('thumbs/moon.webp',{},false)
  assert.deepEqual((await contents()).sort(),[...startup.keys()].map(file=>base+file).sort())
  console.log('API, sign-in, authorization, range and query bypass passed')
 
@@ -243,11 +251,22 @@ try{
  assert.ok((await launch(true)).fromServiceWorker())
  assert.equal(await checkpoint(),saved)
  assert.equal(await p.locator('#program-info').textContent(),'Time stopped')
+ // Exercise the image-only fallback across the Solar System, stellar
+ // destinations and the Imperium. Plain fetch bypasses it (checked above).
+ await p.evaluate(async()=>{
+  await Promise.all(['earth','jupiter','proximab','cygnus','arrakis'].map(async id=>{
+   const image=new Image()
+   image.src='thumbs/'+id+'.webp'
+   try{await image.decode()}
+   catch{throw Error('Could not decode offline portrait '+image.src)}
+   if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty offline portrait '+image.src)
+  }))
+ })
  await settings()
  offline=false
  await context.setOffline(false)
  assert.deepEqual(errors,[])
- console.log('Offline flight startup and saved flight restoration passed')
+ console.log('Offline flight startup, saved flight restoration and target portraits passed')
 
  // Fail integrity intentionally on an incomplete release. The active
  // package must still serve the current flight, with no partial cache.

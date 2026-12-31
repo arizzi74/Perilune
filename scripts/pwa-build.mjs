@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {readFile,readdir,writeFile} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
+import sharp from 'sharp'
 
 // Bound the decoded package, not just its compressed network transfer.
 // The simulator streams hundreds of MiB of scenery and films separately.
@@ -13,8 +14,31 @@ const fixed=[
  'icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png',
  'maps/start.js','maps/coast.bin','maps/etopo.gz','maps/lola.bin',
  'maps/stars.bin','maps/solar.bin','maps/milkyway1536.webp','maps/milkyway.webp',
- 'maps/earth2048.webp','maps/ocean2048.webp','maps/clouds2048.jpg'
+ 'maps/earth2048.webp','maps/ocean2048.webp','maps/clouds2048.jpg','maps/portraits.bin'
 ]
+
+// One integrity-checked request covers every target in a restored flight.
+// A little-endian uint32 prefixes the byte length of the UTF-8 index.
+// Its ordered [path, size] entries describe the concatenated WebP files.
+// The default Earth and Moon targets retain their original resolution.
+export async function writePortraits(dir){
+ const thumbs=join(dir,'thumbs')
+ const entries=[],images=[]
+ for(const file of (await readdir(thumbs)).sort()){
+  if(!/^[a-z0-9-]+\.webp$/.test(file))throw Error('Unexpected target image '+file)
+  const source=await readFile(join(thumbs,file))
+  const preview=await sharp(source).resize({height:104,width:224,fit:'inside',withoutEnlargement:true})
+   .webp({quality:82}).toBuffer()
+  const image=file==='moon.webp'||file==='earth.webp'||source.length<=preview.length?source:preview
+  entries.push(['thumbs/'+file,image.length])
+  images.push(image)
+ }
+ if(!images.length)throw Error('Missing target images')
+ const index=Buffer.from(JSON.stringify(entries))
+ const size=Buffer.alloc(4)
+ size.writeUInt32LE(index.length)
+ await writeFile(join(dir,'maps/portraits.bin'),Buffer.concat([size,index,...images]))
+}
 
 export async function flightPackage(dir,output,scope){
  // Include both rendering paths and simulation workers. All native
@@ -75,6 +99,7 @@ export function flightOffline(){
    const id=scope==='./'?undefined:scope
    await writeFile(path,JSON.stringify({...manifest,id,start_url:scope,scope},null,2)+'\n')
    const template=await readFile(join(dir,'sw.js'),'utf8')
+   await writePortraits(dir)
    const pack=await flightPackage(dir,Object.keys(bundle),scope)
    await writeFile(join(dir,'sw.js'),versionedWorker(template,pack))
    this.info('Offline flight package '+(pack.bytes/1048576).toFixed(2)+' MiB, '+pack.files.length+' files')

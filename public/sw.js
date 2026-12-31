@@ -55,6 +55,34 @@ self.addEventListener('message',event=>{
 })
 
 const saved=file=>caches.match(root+file,{cacheName:name}).catch(()=>undefined)
+// Keep online artwork at full resolution. Only a failed request for
+// a public image can use these small, verified offline portraits.
+let portraits
+async function readPortraits(){
+ const response=await saved('maps/portraits.bin')
+ if(!response)return new Map()
+ const bytes=new Uint8Array(await response.arrayBuffer())
+ const end=4+new DataView(bytes.buffer).getUint32(0,true)
+ const entries=JSON.parse(new TextDecoder().decode(bytes.subarray(4,end)))
+ const index=new Map()
+ let start=end
+ for(const [file,size] of entries){
+  index.set(file,bytes.subarray(start,start+size))
+  start+=size
+ }
+ return index
+}
+async function targetImage(request,file){
+ let response
+ try{
+  response=await fetch(request)
+  if(response.status<500)return response
+ }catch{}
+ portraits??=readPortraits().catch(()=>new Map())
+ const image=(await portraits).get(file)
+ return image?new Response(image,{headers:{'Content-Type':'image/webp'}}):response||Response.error()
+}
+
 async function current(request,file){
  let response
  try{
@@ -75,7 +103,12 @@ self.addEventListener('fetch',event=>{
   event.respondWith(current(request,'index.html'))
   return
  }
- if(url.search||!files.has(file)||file==='index.html')return
+ if(url.search)return
+ if(request.destination==='image'&&/^thumbs\/[a-z0-9-]+\.webp$/.test(file)&&files.has('maps/portraits.bin')){
+  event.respondWith(targetImage(request,file))
+  return
+ }
+ if(!files.has(file)||file==='index.html')return
  // Only Vite's immutable content-addressed paths are cache-first.
  // New HTML can request a new build even while its worker is waiting.
  if(file.startsWith('assets/'))event.respondWith(saved(file).then(hit=>hit||fetch(request)))

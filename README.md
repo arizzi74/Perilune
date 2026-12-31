@@ -6,7 +6,7 @@
 
 [Fly Perilune](https://iaiabox.modo2.org/space/) on desktop or mobile with WebGPU or WebGL 2. Explore freely, fly guided missions or take over a cinematic journey. Physics, rendering, autopilot, local text commands and saves run in the browser. The entire game deploys as static files. Optional AI features use a pilot’s own OpenAI key.
 
-**Install** from **Settings → Install Perilune**. On iPhone or iPad, use Share → Add to Home Screen in Safari. Once Settings shows **Offline start ready**, the app can start in Earth orbit offline. New scenery, streaming detail, films and AI may require a connection. Close all game windows to finish a pending update.
+**Install** from **Settings → Install Perilune**. On iPhone or iPad, use Share → Add to Home Screen in Safari. Once Settings shows **Offline start ready**, the app can start in Earth orbit offline. The target display has a local image for every catalog destination with a portrait. New scenery, streaming detail, films and AI may require a connection. Close all game windows to finish a pending update.
 
 [Start in free roam](https://iaiabox.modo2.org/space/?roam=1) · [Plan a passage to Arrakis](https://iaiabox.modo2.org/space/?mission=passage) · [Escape a sandworm](https://iaiabox.modo2.org/space/?journey=wormsign) · [Read the pilot guide](https://iaiabox.modo2.org/space/pilot-guide.pdf) · [Build for another site](#static-hosting-and-github-pages)
 
@@ -578,7 +578,7 @@ The promotional page uses plain HTML, CSS and JavaScript from `site/` and in-gam
 
 - Use `npm run build` for the default `/space/` deployment, or `PERILUNE_BASE=/perilune/play/ npm run build` for a fixed Pages mount. Local dev uses the same base setting.
 - Serve static files with their normal MIME types. Revalidate HTML, the manifest and `sw.js`. For video seeking, the server should support byte ranges. Avoid HTML fallbacks for missing textures or scripts.
-- [GitHub Pages has a 1 GB site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The game is about 951 MB. With the promotional page and films, the entire site is about 990 MB. Check the combined size of all projects on the account site before adding more media. The initial offline package is capped at 22 MiB and checked against a release manifest. Additional resources load on demand.
+- [GitHub Pages has a 1 GB site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The game is about 952 MB. With the promotional page and films, the entire site is about 990 MB. Check the combined size of all projects on the account site before adding more media. The initial offline package is capped at 22 MiB and checked against a release manifest. A single `maps/portraits.bin` file carries 426 compact WebP images. Online flights load the full images. The worker uses local portraits only when an image request fails. Additional resources load on demand.
 - Player checkpoints, preferences and API key records are local to the browser. Export checkpoints through the journal before changing origins. Configure your key separately on the new installation. A one-time connection is needed to install a new version.
 - On a custom host allow `https://api.openai.com` in the `connect-src` directive, microphone access from the game’s origin and WebRTC media. Local flight works without these capabilities. A sample policy is in [deploy/perilune-headers.conf](deploy/perilune-headers.conf).
 
@@ -759,7 +759,7 @@ The scripts above that accept `LOCAL=1` target the published game when it is omi
 
 - `node tests/voice-key.mjs` checks memory-only use, local protection, reload, removal and cross-tab changes with synthetic credentials. Use `TEST_ENGINE=webkit` to repeat in WebKit.
 - `node scripts/direct-voice.mjs` exercises both direct API paths in Chromium with intercepted requests, a second WebRTC peer, synthetic audio and no paid calls. It checks transcript assembly, idle disconnection, follow-up turns, response validation, local privacy and microphone shutdown.
-- `node scripts/pwa-check.mjs` tests the built release locally with installation, offline start, checkpoint restore and upgrade scenarios. For the relative package use `PERILUNE_MOUNT=/perilune/play/ OPTICS=ultra node scripts/pwa-check.mjs`.
+- `node scripts/pwa-check.mjs` tests the built release locally with installation, offline start, target portrait decoding, checkpoint restore and upgrade scenarios. For the relative package use `PERILUNE_MOUNT=/perilune/play/ OPTICS=ultra node scripts/pwa-check.mjs`.
 - `node scripts/free-roam-check.mjs` checks navigation and ship service. `node scripts/worm-check.mjs --touch` captures the approach, dive, eruption and recovery in a narrow viewport.
 
 ### Rebuilding the interactive film
