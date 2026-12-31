@@ -30,11 +30,15 @@ async function activate(action){
  await button[touch?'tap':'click']()
 }
 async function still(key){
+ // Production can show WebGL briefly while a new scene's native
+ // pipelines compile. Only accept a shot taken after the handoff.
+ const canvas=p.locator('#optical-image[data-renderer="webgpu"]')
+ if(native)await canvas.waitFor({state:'visible'})
  await shot(dir+'/'+key)
  const info=await sharp('checks/'+dir+'/'+key+'.png').removeAlpha().stats()
  const mean=info.channels.reduce((sum,c)=>sum+c.mean/3,0)
  assert.ok(mean>2.5&&mean<247,'Unexpected luminance for '+key+' '+mean)
- if(native)assert.ok(await p.locator('#optical-image[data-renderer="webgpu"]').isVisible(),'WebGPU was unavailable')
+ assert.equal(await canvas.isVisible(),native,'Wrong renderer during '+key)
  console.log(key,Math.round(mean),await p.locator('#odyssey').innerText().then(s=>s.split('\n').slice(0,2).join(' · ')))
 }
 try{

@@ -49,6 +49,7 @@ for(const [file,mime] of [
  ['spacetime.mp4','video/mp4'],['spacetime-480.mp4','video/mp4'],['spacetime.webp','image/webp'],['spacetime-posters/7.webp','image/webp'],
  ['heighliners.mp4','video/mp4'],['heighliners-480.mp4','video/mp4'],['heighliners.webp','image/webp'],['heighliners-posters/6.webp','image/webp'],
  ['heighliners-chart.pdf','application/pdf'],
+ ['second-sun-guide.pdf','application/pdf'],
  ['imperium/convoys.webp','image/webp'],['imperium/storm-flight.webp','image/webp'],['explore/passage.webp','image/webp'],
  ['imperium/wormsign.webp','image/webp'],['imperium/wormsign-approach.webp','image/webp'],
  ['icons/icon-192.png','image/png'],['icons/icon-512.png','image/png'],['icons/maskable-512.png','image/png'],

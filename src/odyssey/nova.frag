@@ -2,6 +2,7 @@ precision highp float;
 varying vec3 vRay;
 uniform sampler2D uFlux;
 uniform mat3 uLocal;
+uniform vec4 foregroundA;
 uniform vec4 uObserver; // camera in Rj, equator / pole
 uniform vec4 uNova;     // seconds since blackout, front radius, low detail, reduce flashes
 uniform vec4 uMotion;   // two continuous circular flows
@@ -249,6 +250,10 @@ void main(){
  float h=length(q);
  float reach=max(max(9.,flash>0.?shock*1.113:0.),px*7.);
  if(age<=.0||h>reach||start>reach)discard;
+ if(foregroundA.w>0.){
+  vec3 ray=normalize(vRay);
+  if(dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
+ }
 
  // Convolve the distant source with a small lens response before its disc
  // shrinks below a pixel. Preserve its direction, including off-axis views.

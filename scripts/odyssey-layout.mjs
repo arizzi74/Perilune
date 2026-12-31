@@ -6,7 +6,7 @@ import {pilot} from './browser.mjs'
 const {browser,p,base,errors}=await pilot({width:320,height:568,touch:true,local:true})
 try{
  await p.goto(base+'sources.html')
- await p.setContent('<!doctype html><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body style="color:white;background:#ada18c"><canvas id="space"></canvas><div id="app"></div>')
+ await p.setContent('<!doctype html><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body style="color:white;background:#ada18c"><canvas id="space" tabindex="-1"></canvas><div id="app"></div>')
  await p.evaluate(async()=>{
   for(const name of ['ui/style','ui/panels','ui/map','ui/horizon','ui/frontier','ui/fleet','expedition/expedition'])await import('./src/'+name+'.css')
   const {layout}=await import('./src/ui/layout.ts')
@@ -25,8 +25,18 @@ try{
   stageSwarm(f)
   stageEuropa(ice)
   const menus={picks:flightPicks(),roam:roam(f,new RoamBook(),'nearby',false)}
-  const controls={f,hud:{view:{rig:{mode:'chase'}}},panels:{},computer:{access:{}},eva:{},exp:{score:{enabled:true}}}
+  const rig={mode:'chase',change(mode){this.mode=mode;this.odysseyDetail=false}}
+  const score={enabled:true,toggle(){this.enabled=!this.enabled},select(){}}
+  const controls={f,hud:{view:{rig},toast(){},update(){}},panels:{},computer:{access:{}},eva:{},exp:{score}}
   const panel=new OdysseyPanel(controls)
+  // Mirror the flight input dispatcher's pointer-only blur. All keyboard
+  // activation below uses the browser's own Space and Enter behavior.
+  document.addEventListener('click',event=>{
+   const button=event.target.closest('#odyssey button[data-action^="odyssey/"]')
+   if(!button)return
+   if(event.detail)button.blur()
+   panel.action(button.dataset.action.split('/')[1])
+  })
   const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
   const ex=document.createElement('dialog')
   ex.id='expedition'
@@ -104,6 +114,32 @@ try{
   await document.fonts.ready
  })
  await p.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}'})
+ const action=id=>p.locator('#odyssey [data-action="odyssey/'+id+'"]')
+ const focused=()=>p.evaluate(()=>document.activeElement.dataset.action||document.activeElement.id)
+ await action('pulse').focus()
+ await p.keyboard.press('Enter')
+ assert.equal(await focused(),'odyssey/lens')
+ await p.keyboard.press('Space')
+ assert.equal(await action('lens').getAttribute('aria-pressed'),'true')
+ assert.equal(await focused(),'odyssey/lens')
+ await p.evaluate(()=>window.showScene('signal',true))
+ assert.equal(await focused(),'odyssey/lens')
+ await p.evaluate(()=>window.showScene(55))
+ await action('music').focus()
+ await p.keyboard.press('Enter')
+ assert.equal(await action('music').getAttribute('aria-pressed'),'false')
+ await p.evaluate(()=>window.showScene(56))
+ assert.equal(await focused(),'odyssey/music')
+ await action('lens').focus()
+ await p.evaluate(()=>window.showScene(96))
+ assert.equal(await focused(),'odyssey/free')
+ await p.keyboard.press('Space')
+ assert.equal(await focused(),'space')
+ await p.evaluate(()=>window.showScene(55))
+ await action('lens').tap()
+ assert.equal(await focused(),'space')
+ await p.evaluate(()=>window.showScene(56))
+ assert.equal(await focused(),'space')
  const views=[[320,568],[375,812],[568,320],[812,375,44],[360,640],[390,844],[400,850],[480,320],
   [667,375],[741,1024],[768,1024],[896,414,44],[1366,768],[320,260],[400,300],[560,320],[667,375,44],
   [390,288],[760,519,44],[568,320,44],[420,312],[431,301],[546,308],[741,522],[447,315],[320,480]]

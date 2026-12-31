@@ -1,7 +1,6 @@
 // Generate cards from the game renderer with "node scripts/odyssey-film.mjs
-// --stills". The optional frame 189 insert is from the scripted close pass.
+// --stills". For an alternate insert from the scripted pass, use --close-up.
 import sharp from 'sharp'
-import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 const source='checks/odyssey/stills-1920/'
@@ -13,7 +12,7 @@ async function resize(name,dest,w,h,quality){
  console.log(dest,info.width,info.height,info.size)
 }
 const insert='checks/odyssey/film-1920/0189.png'
-await resize(existsSync(insert)?insert:source+'pulse.png','public/explore/sites/monolith',900,563,91)
+await resize(process.argv.includes('--close-up')?insert:source+'pulse.png','public/explore/sites/monolith',900,563,91)
 for(const name of ['swarm','nova'])await resize(source+name+'.png','public/explore/'+name,900,563,91)
 await resize(source+'nova.png','site/images/dawn-1920',1920,1080,91)
 await resize(source+'nova.png','site/images/dawn-740',740,416,90)

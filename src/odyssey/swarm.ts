@@ -33,7 +33,7 @@ export class JovianSwarm {
  }
  constructor(scene:T.Scene,private readonly orb:Orb){
   const uniforms=this.uniforms
-  for(const key of ['uRight','uUp','uLook','uSize','uClip','eye','axisX','axisY','axisZ','light','flatten','moment','c','randomMap','exposure']){
+  for(const key of ['uRight','uUp','uLook','uSize','uClip','eye','axisX','axisY','axisZ','light','flatten','moment','c','randomMap','exposure','foregroundA']){
    uniforms[key]=orb.material.uniforms[key]
   }
   this.shell=new T.Mesh(orb.geometry,new T.ShaderMaterial({uniforms,vertexShader:screen,fragmentShader:mantle,transparent:true,depthWrite:false,depthTest:false}))

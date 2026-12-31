@@ -1,6 +1,7 @@
 import {ENCLOSURE,swarmAge} from '../odyssey/state'
 import {JovianSwarm} from '../odyssey/swarm'
 import {JovianNova,jovianIllumination} from '../odyssey/nova'
+import {catalogueOrder,foregroundDisc,solarOrder} from './sky-depth'
 import {Magnetosphere} from '../expedition/optics/aurora'
 import {PolarLight} from '../expedition/optics/polar-light'
 import type {PolarCamera} from '../expedition/optics/polar'
@@ -173,7 +174,7 @@ export class Celestial{
    geom.setAttribute('temp',new T.Float32BufferAttribute(temp,1))
    const mat=new T.ShaderMaterial({vertexShader:bend+optics+starVert,fragmentShader:starFrag,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,uniforms:{...this.air,scale:u(1),density:u(1),solDisk:u(new T.Vector4())}})
    this.stars=new T.Points(geom,mat);this.stars.frustumCulled=false;this.stars.visible=this.sky.visible
-   this.stars.renderOrder=-90;this.scene.add(this.stars)
+   this.stars.renderOrder=catalogueOrder;this.scene.add(this.stars)
   }catch{console.warn('Star catalogue unavailable')}
  }
  update(f:Flight,camera:T.PerspectiveCamera,pixelRatio:number,low:boolean,change:number,tilesAllowed=true,preview=false,observation?:Id,weatherSpeed=1,polar?:PolarCamera){
@@ -322,14 +323,8 @@ export class Celestial{
    // normals. Avoid pulling in the large plate for sub-pixel rocks or
    // a flight that stays at Earth, on the Moon or among the gas giants.
    if(m.material.defines.WORLD===5&&apparent>.012*sq)void this.maps.resolveBasins()
-   // The stellar sky is drawn first. Preserve foreground photospheres
-   // even when a more distant planet is drawn in a later pass.
-   const put=(uniform:T.Vector4,lamp:typeof lights[number]|undefined)=>{
-    if(!lamp||lamp.r>=dist){uniform.set(0,0,0,0);return}
-    const {x,y,z}=lamp.ray
-    uniform.set(x,y,z,lamp.size)
-   }
-   put(un.foregroundA.value,lights[0]);put(un.foregroundB.value,lights[1])
+   foregroundDisc(un.foregroundA.value,lights[0],dist)
+   foregroundDisc(un.foregroundB.value,lights[1],dist)
    if(irregular(id)){visibleMeshes.add(id);m.geometry=this.small.acquire(id)}
    const axes=f.e.axes(id)
    const rotation=(s:V,out:V)=>out.set(s.dot(axes.x),s.dot(axes.y),s.dot(axes.z))
@@ -450,7 +445,7 @@ export class Celestial{
    un.pressure.value=!observation&&f.s.primary===id?f.d.air.pressure:0
    un.artificial.value=!observation&&f.d.height<100&&f.s.primary===id?1:0
    m.visible=true
-   m.renderOrder=-dist/1e9
+   m.renderOrder=remote?-dist/1e9:solarOrder(dist)
   }
   if(odyssey>=0){
    const giant=this.planets.get('jupiter')
@@ -464,7 +459,7 @@ export class Celestial{
    // Compile while the shell is closing. At age zero this pass is clear.
    if(nova>=-5){
     this.nova??=new JovianNova(this.scene,this.ref,this.maps.noise)
-    this.nova.update(delta(eye,f.e.get('jupiter').p),f.e.axes('jupiter'),Math.max(0,nova),low,this.reduceFlashes.matches)
+    this.nova.update(delta(eye,f.e.get('jupiter').p),f.e.axes('jupiter'),Math.max(0,nova),low,this.reduceFlashes.matches,lights[0])
    }
   }
   const orb=this.planets.get('earth')

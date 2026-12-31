@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {B} from '../sim/world'
+import {foregroundDisc,solarOrder,type ForegroundLamp} from '../view/sky-depth'
 import vertexShader from '../view/screen.vert?raw'
 import fragmentShader from './nova.frag?raw'
 import {novaShockRadius} from './nova-model'
@@ -16,7 +17,8 @@ export class JovianNova{
  constructor(scene:T.Scene,ref:Record<string,T.IUniform>,noise:T.Texture){
   const uniforms={
    ...ref,uClip:{value:new T.Vector4()},uFlux:{value:noise},uLocal:{value:new T.Matrix3()},
-   uObserver:{value:new T.Vector4()},uNova:{value:new T.Vector4()},uMotion:{value:new T.Vector4()}
+   uObserver:{value:new T.Vector4()},uNova:{value:new T.Vector4()},uMotion:{value:new T.Vector4()},
+   foregroundA:{value:new T.Vector4()}
   }
   this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    vertexShader,fragmentShader,uniforms,transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false
@@ -29,7 +31,7 @@ export class JovianNova{
 
  hide(){this.mesh.visible=false}
 
- update(eyeDelta:T.Vector3,{x,y,z}:Axes,age:number,low:boolean,quiet:boolean){
+ update(eyeDelta:T.Vector3,{x,y,z}:Axes,age:number,low:boolean,quiet:boolean,sun?:ForegroundLamp){
   this.hide()
   if(age<0||!Number.isFinite(age))return
   const u=this.mesh.material.uniforms,distance=eyeDelta.length(),r=B.jupiter.r
@@ -52,6 +54,8 @@ export class JovianNova{
    if(Math.abs(x0)-w>1||Math.abs(y0)-h>1)return
    clip.set(x0,y0,w,h)
   }else clip.set(0,0,1,1)
+  // The star can remain visible after Jupiter's own pass is sub-pixel.
+  foregroundDisc(u.foregroundA.value,sun,distance)
   u.uLocal.value.set(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z)
   u.uObserver.value.set(x.dot(eyeDelta)/r,y.dot(eyeDelta)/r,z.dot(eyeDelta)/r,r/B.jupiter.b)
   u.uNova.value.set(a,shock,+low,+quiet)
@@ -59,8 +63,7 @@ export class JovianNova{
   // dissipates. The reduced-effects setting slows both convection scales.
   const phase=age*(quiet?.36:1),slow=phase*.091,fast=phase*.253
   u.uMotion.value.set(Math.sin(slow),Math.cos(slow),Math.sin(fast),Math.cos(fast))
-  // Keep the unresolved star in front of the catalogue sky at -90.
-  this.mesh.renderOrder=Math.max(-89.5,-distance/1e9+4e-8)
+  this.mesh.renderOrder=solarOrder(distance)+4e-8
   this.mesh.visible=true
  }
 }

@@ -2,6 +2,7 @@ import type {PerspectiveCamera} from 'three'
 import type {Flight} from '../sim/flight'
 import {clamp,cross,forward,orient,right,smooth,tangent,up,RAD} from '../sim/math'
 import {B} from '../sim/world'
+import {inViewingOrbit} from './contact'
 import {novaShockAt} from './nova-model'
 import {swarmAge,ENCLOSURE} from './state'
 
@@ -9,8 +10,7 @@ import {swarmAge,ENCLOSURE} from './state'
 // transit and the vehicle in view. Yaw, pitch and zoom are still the pilot's.
 export function jovianCamera(cam:PerspectiveCamera,f:Flight,still=false,yaw=0,pitch=0,zoom=1){
  const {s}=f
- if(!f.odyssey?.guided||f.odyssey.chapter!=='jupiter'||s.primary!=='jupiter'||
-  s.onGround||s.destroyed||f.ap||s.deep||f.jump||s.p.length()<1.55*B.jupiter.r)return false
+ if(!f.odyssey?.guided||f.odyssey.chapter!=='jupiter'||!inViewingOrbit(f))return false
  const age=swarmAge(f),fire=age-ENCLOSURE,aspect=cam.aspect,minor=Math.min(1,aspect)
  const bloom=still?0:smooth(fire,-5,4)*(1-smooth(fire,13,35))
  const draw=still?0:smooth(age,0,45)*(1-smooth(fire,-5,4))

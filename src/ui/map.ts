@@ -25,6 +25,7 @@ import {searchControl,mapSearch,chartDistance,systemRange} from './map-search'
 import {Marker,marker,drawNames,hitAt,separate} from './map-labels'
 import {ChartImages,chartImageLimits} from './map-images'
 import {PositionEditor,coordinates,positionControl} from './map-position'
+import {jovianDisc,jovianPortrait} from '../odyssey/portrait'
 
 type Focus='local'|'system'|'solar'|'stars'
 const tabs:Record<Focus,string>={local:'Local orbit',system:'System',solar:'Solar',stars:'Interstellar'}
@@ -588,13 +589,15 @@ export class FlightMap{
    c.beginPath();c.arc(screen.x,screen.y,1.8,0,TAU);c.fillStyle='#b8e4f7';c.fill();c.restore()
   }
   c.save();c.translate(x,y)
+  const portrait=id==='jupiter'?jovianPortrait(this.hud.f):undefined
+  const color=portrait?.glow??b.color
   const glow=c.createRadialGradient(0,0,r*.78,0,0,r*1.55)
-  glow.addColorStop(0,b.color+'45');glow.addColorStop(1,b.color+'00')
+  glow.addColorStop(0,color+'45');glow.addColorStop(1,color+'00')
   c.fillStyle=glow;c.fillRect(-r*1.55,-r*1.55,r*3.1,r*3.1)
   c.beginPath();c.arc(0,0,r,0,TAU);c.fillStyle=id==='sun'?'#ffebcc':'#03060a';c.fill()
   if(minor){
    c.fillStyle=b.color+'ac';c.fill()
-  }else if(id!=='sun'){
+  }else if(id!=='sun'&&(!portrait||portrait.phase==='swarm')){
    if(!this.images.has(id)){
     const img=new Image()
     img.src=thumb(id)
@@ -617,7 +620,8 @@ export class FlightMap{
     c.save();c.clip();c.drawImage(image,-size,-size,size*2,size*2);c.restore()
    }
   }
-  c.strokeStyle=b.color+'65';c.lineWidth=1;c.stroke()
+  if(portrait)c.drawImage(jovianDisc(portrait.frame).canvas,-r,-r,2*r,2*r)
+  c.strokeStyle=color+'65';c.lineWidth=1;c.stroke()
   if(t){
    c.beginPath();c.arc(0,0,r+6,0,TAU);c.strokeStyle='#ffcb85';c.setLineDash([3,5]);c.stroke()
   }

@@ -120,6 +120,34 @@ test('Jupiter can be changed and restored from the current orbit without telepor
  assert.ok(!fromOrbit(new Flight('io')))
 })
 
+test('A deliberate pulse, summon or replay starts at normal speed and leaves time controls available',()=>{
+ const f=new Flight('earth')
+ f.setRate(10000)
+ f.paused=true
+ assert.equal(transmit(f),false)
+ assert.equal(fromOrbit(f),false)
+ assert.equal(f.rate,10000)
+ assert.ok(f.paused)
+ const begin=(send:(f:Flight)=>boolean,age:typeof lunarAge)=>{
+  f.setRate(10000)
+  f.paused=true
+  assert.ok(send(f))
+  assert.ok(!f.paused&&f.autoTime)
+  assert.equal(f.actualRate,1)
+  assert.equal(f.rate,1)
+  wait(f,.25)
+  close(age(f),.25)
+ }
+ stageMoon(f)
+ begin(transmit,lunarAge)
+ f.reset('jupiter')
+ begin(fromOrbit,swarmAge)
+ f.setRate(10)
+ wait(f,.25)
+ close(swarmAge(f),2.75)
+ begin(fromOrbit,swarmAge)
+})
+
 test('The swarm advances in simulation time, coasts and survives the checkpoint and free-roam paths',()=>{
  const f=new Flight(),storage=new Map<string,string>()
  const book=new RoamBook({getItem:k=>storage.get(k)??null,setItem:(k,v)=>{storage.set(k,v)}})

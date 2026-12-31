@@ -176,8 +176,15 @@ export class Surface{
   }
   const loader=new T.TextureLoader()
   const load=(name:'lunar'|'stone')=>new Promise<void>(resolve=>{
-   const t:T.Texture=loader.load(import.meta.env.BASE_URL+'maps/'+name+'.webp',()=>resolve(),undefined,()=>resolve())
-   if(neutral&&!t.image){t.image=neutral;t.needsUpdate=true}
+   // A descent can draw before decode finishes. Three keeps immutable
+   // storage per texture, so retire the 1×1 allocation before the next
+   // upload. Keep the sampler shared with the rock and landscape materials.
+   let provisional=false
+   const t:T.Texture=loader.load(import.meta.env.BASE_URL+'maps/'+name+'.webp',ready=>{
+    if(provisional)ready.dispose()
+    resolve()
+   },undefined,()=>resolve())
+   if(neutral&&!t.image){provisional=true;t.image=neutral;t.needsUpdate=true}
    t.wrapS=t.wrapT=T.RepeatWrapping;this.uniform[name].value=t
   })
   return this.loading=Promise.all([load('lunar'),load('stone')]).then(()=>{})

@@ -16,6 +16,7 @@ import {V,clamp,smooth,delta,LIGHT} from '../sim/math'
 import {elements} from '../sim/orbit'
 import {icon,$,fmt,elapsed,dist,esc} from './icons'
 import {layout,thumb} from './layout'
+import {jovianIcon,jovianPortrait} from '../odyssey/portrait'
 import {Planning} from './planning'
 import {Navball} from './navball'
 import {approach,drawApproach,podStatus,impactTime} from './docking'
@@ -362,10 +363,13 @@ export class Hud{
   $('[data-action="shield"]').classList.toggle('lit',s.shieldOpen)
   $('[data-action="stabilize"]').classList.toggle('lit',s.control!=='free')
   const gate=f.gateTarget,localGate=gate===d.id
-  const targetKey=f.target+(gate?localGate?'/local':'/gate':'')
+  const portrait=f.target==='jupiter'?jovianPortrait(f):undefined
+  const targetKey=f.target+(gate?localGate?'/local':'/gate':'')+(portrait?'/'+portrait.frame:'')
   if(this.lastTarget!==targetKey){
    this.lastTarget=targetKey
-   $<HTMLImageElement>('#target-img').src=thumb(f.target)
+   const image=$<HTMLImageElement>('#target-img')
+   image.style.background=portrait?.phase==='swarm'?'url("'+thumb(f.target)+'") center / contain no-repeat content-box':''
+   image.src=portrait?jovianIcon(portrait.frame):thumb(f.target)
    const label=localGate?'Heighliner':B[f.target].name
    text('target-kind',gate&&!localGate?'Heighliner':'Target')
    text('target-name',label);$('#target').classList.toggle('long-name',label.length>=10);text('sight-name',f.targetName)

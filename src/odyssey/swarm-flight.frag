@@ -1,4 +1,9 @@
 uniform vec3 eye;
+uniform vec3 axisX;
+uniform vec3 axisY;
+uniform vec3 axisZ;
+uniform float flatten;
+uniform vec4 foregroundA;
 uniform float activity;
 uniform float exposure;
 uniform float progress;
@@ -20,6 +25,11 @@ void main(){
  vec3 pixels=max(fwidth(vLocal),vec3(.00001));
  vec3 d=(1.-coord+face*64.)/pixels;
  float edge=clamp(min(d.x,min(d.y,d.z)),0.,6.);
+ if(foregroundA.w>0.){
+  // Undo the oblate limb transform to test the same sky ray as the mantle.
+  vec3 ray=normalize(axisX*vFromEye.x+axisY*(vFromEye.y/flatten)+axisZ*vFromEye.z);
+  if(dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
+ }
  if(shadowPass>.5){
   gl_FragColor=vec4(.02,.015,.025,vState.z*(.25+.17*smoothstep(0.,2.3,edge)));
   return;

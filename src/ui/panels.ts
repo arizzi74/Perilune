@@ -529,6 +529,7 @@ export class Panels{
     '<div class="inline">'+act('hud','Hide HUD','EyeOff')+act('full','Fullscreen','Maximize')+'</div>'+
     group('Reference')+row('help','Flight controls','','Keyboard')+
     reference('pilot-guide.pdf','Pilot guide','Illustrated flight manual · PDF','BookOpen')+
+    reference('second-sun-guide.pdf','A second sun','Moon to Europa · Illustrated flight guide · PDF','Orbit')+
     reference('tour.html?lesson=heighliners','Heighliners','Earth to Saturn aboard Asterion · 20 seconds','PlayCircle')+
     reference('heighliners-chart.pdf','Heighliner flight chart','8 Solar routes and 240 fictional worlds · PDF','Orbit')+
     reference('tour.html?lesson=spacetime','Spacetime','Seven playable scenes · 20 seconds','PlayCircle')+

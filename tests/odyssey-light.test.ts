@@ -7,7 +7,7 @@ import {createServer} from 'vite'
 // packer together. Only the texture I/O and the actual draw are stubbed.
 test('Jovian illumination and hull reflections follow the same flight',async t=>{
  const vite=await createServer({
-  configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false},appType:'custom'
+  configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom'
  })
  t.after(()=>vite.close())
  Object.assign(globalThis,{matchMedia:()=>({matches:false}),innerWidth:1280,innerHeight:720})

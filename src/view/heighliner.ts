@@ -188,6 +188,8 @@ export class HeighlinerView{
   const {other,eye,uniforms:u}=this
   other.e=f.e
   other.clock=f.clock
+  // Both ends see the same Jupiter, including after a replay or a reset.
+  other.odyssey=f.odyssey
   other.s.place(id,throughPoint(a,b,f.s.p,turn),b.u)
   other.d=instruments(other.s,other.e)
   other.target=a.id

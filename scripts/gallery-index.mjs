@@ -548,6 +548,8 @@ function generate(input, output) {
       resources.push({ name, title: 'Field drives', type: 'MP4', seconds: 14 })
     } else if (name === 'Perilune-Field-drives.en.vtt') {
       resources.push({ name, title: 'Field drives captions', type: 'VTT' })
+    } else if (name === 'Perilune-Second-Sun.pdf') {
+      resources.push({ name, title: 'A second sun · Flight card', type: 'PDF' })
     } else if (name === 'Perilune-Second-Sun.mp4') {
       resources.push({ name, title: 'A second sun', type: 'MP4', seconds: 96 })
     } else if (name === 'Perilune-Second-Sun.en.vtt') {

@@ -3,6 +3,7 @@ import {B,availableDestination,type Id,regionOf,systems,isCompact} from '../sim/
 import {isPort,linerFrame} from '../sim/heighliner'
 import {elements} from '../sim/orbit'
 import {terrainHeightAllowance} from '../sim/terrain'
+import {ENCLOSURE,SECOND_SUN} from '../odyssey/state'
 import {ensureGalaxyBody} from './galaxy/install'
 import {isGalaxyBody} from './galaxy/ids'
 import {reviewCheckpoint,type Checkpoint,type FlightPreview} from './flight-file'
@@ -64,6 +65,15 @@ function location(f:Flight){
 function savedLocation({state:{body:s}}:Stop){
  return s.deep?'deep/'+s.deep.id:s.primary+(s.onGround?'/ground':'/space')
 }
+// A stationary lander still sees a live signal. Save when the pilot can
+// follow it, when the sequence settles, and at any intervening page exit.
+function eventProgress(f:Flight,stop:Stop,leaving:boolean){
+ const o=f.odyssey
+ if(!o||o.chapter==='landing')return false
+ const signal=o.chapter==='moon',reveal=signal?4:ENCLOSURE,end=signal?16:SECOND_SUN
+ const before=stop.state.ephemeris.time-o.since,now=f.time-o.since
+ return now>before&&before<end&&(leaving||now>=end||before<reveal&&now>=reveal)
+}
 // This book belongs to the free flight, independently of the five manual
 // journal slots. Opening a preset or idling on the home screen must not
 // erase the previous voyage. A checkpoint never includes a microphone,
@@ -86,9 +96,11 @@ export class RoamBook{
  private lastWrite=0
  private observedEvent?:Flight['odyssey']
  private observedGuide?:boolean
- private rememberEvent(f:Flight){
+ private pendingEvent=false
+ private rememberEvent(f:Flight,pending=false){
   this.observedEvent=f.odyssey
   this.observedGuide=f.odyssey?.guided
+  this.pendingEvent=pending
  }
  get onCurrentFlight(){return this.assigned}
  constructor(private store=storage()){
@@ -182,25 +194,29 @@ export class RoamBook{
   if(mission||f.s.destroyed||f.plunge)return
   // An explicit pulse, replay or restoration can change the world while
   // the pilot is stationary. Opening a preset alone leaves old stops intact.
-  if(this.observedEvent!==f.odyssey||this.observedGuide!==f.odyssey?.guided){
+  const changed=this.observedEvent!==f.odyssey||this.observedGuide!==f.odyssey?.guided
+  if(changed){
    this.dirty=true
-   this.rememberEvent(f)
+   this.rememberEvent(f,true)
   }
   const busy=f.ap||!!f.jump||!!f.liners.pilot||!!f.port&&!f.s.onGround||!!f.s.throttle||f.s.burn>.001||f.axes.lengthSq()>0||f.translation.lengthSq()>0
   if(busy||f.target!==this.initialTarget||this.lastLocation&&this.lastLocation!==location(f))this.dirty=true
   if(busy){this.wasActive=true;this.safePlace='';return}
-  if(!leaving&&!this.wasActive&&f.clock-this.time<.5)return
+  if(!changed&&!leaving&&!this.wasActive&&f.clock-this.time<.5)return
   this.time=f.clock
   this.wasActive=false
   const key=location(f)
   if(!safeStop(f)){this.safePlace='';return}
   if(this.safePlace!==key){this.safePlace=key;this.stableSince=f.clock}
   if(!this.dirty&&!this.assigned&&this.stops.length)return
-  if(!leaving&&f.clock-this.stableSince<1.6)return
-  if(this.assigned&&this.lastLocation===key&&!this.dirty&&f.s.onGround)return
-  if(leaving){
-   if(Date.now()-this.lastWrite<1200&&this.lastLocation===key)return
-  }else if(this.assigned&&this.lastLocation===key&&f.clock-this.lastAt<(this.dirty?5:42))return
+  const same=this.assigned&&this.lastLocation===key
+  if(!this.pendingEvent&&!(same&&eventProgress(f,this.stops[0],leaving))){
+   if(!leaving&&f.clock-this.stableSince<1.6)return
+   if(same&&!this.dirty&&f.s.onGround)return
+   if(leaving){
+    if(Date.now()-this.lastWrite<1200&&this.lastLocation===key)return
+   }else if(same&&f.clock-this.lastAt<(this.dirty?5:42))return
+  }
   if(this.capture(f))this.initialTarget=f.target
  }
 }

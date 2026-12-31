@@ -6,6 +6,8 @@ import {mkdir} from 'node:fs/promises'
 import sharp from 'sharp'
 
 const option=k=>process.argv.includes('--'+k),touch=option('touch'),quiet=option('reduced')
+const late=option('late-ground')
+if(late)assert.ok(option('swarm'),'Start in orbit with --swarm to test the first terrain download')
 const native=!option('webgl')&&process.env.TEST_ENGINE!=='webkit'
 const renderer=native?'webgpu':'webgl'
 const width=+(process.env.WIDTH||(touch?390:1280)),height=+(process.env.HEIGHT||(touch?844:720))
@@ -16,8 +18,31 @@ process.env.SILENT='1'
 process.env.OPTICS=native?'ultra':'cinema'
 const start=Date.now(),log=(...a)=>console.log(Math.round((Date.now()-start)/1000)+'s',...a)
 await mkdir('checks/'+dir,{recursive:true})
-const {p,errors,browser,base,shot}=await pilot({width,height,local:true,quality:touch?'low':'high',touch})
+const {p,errors,browser,base,shot}=await pilot({width,height,local:!process.env.TEST_BASE,quality:touch?'low':'high',touch})
 const click=key=>p.locator('[data-action="'+key+'"]').filter({visible:true}).first()[touch?'tap':'click']()
+async function chart(label,changed){
+ const before=await p.evaluate(()=>flight.snapshot())
+ const icon=await p.locator('#target-img').evaluate(async img=>{
+  await img.decode()
+  return {own:img.src.startsWith('data:image/'),width:img.naturalWidth}
+ })
+ assert.equal(icon.own,changed,'Stale target in '+label)
+ assert.ok(icon.width>=64)
+ await click('map')
+ await p.locator('#map-panel').waitFor()
+ const marker=await p.evaluate(async()=>{
+  controls.exp.tick(0)
+  await new Promise(resolve=>requestAnimationFrame(resolve))
+  controls.map.draw(true)
+  const j=controls.map.hit.find(point=>point.id==='jupiter')
+  return j&&[j.x,j.y]
+ })
+ assert.ok(marker?.every(Number.isFinite),'Missing Jupiter marker')
+ await shot(dir+'/map-'+label)
+ await click('flight')
+ await p.locator('#map-panel').waitFor({state:'hidden'})
+ assert.deepEqual(await p.evaluate(()=>flight.snapshot()),before,'Map changed the active flight')
+}
 async function draw(label,age=0){
  const data=await p.evaluate(async({age,native})=>{
   const f=flight,rig=view.rig,o=view.optics,update=()=>view.draw(f,0)
@@ -103,6 +128,10 @@ try{
   assert.equal(scene.shell,age>.11*56&&age<61)
   assert.equal(scene.giant,age<61)
   assert.equal(scene.nova,age>=51)
+  if(option('chart')&&[0,24,55,59.7,96].includes(age)){
+   await chart(age,age>=9)
+   await draw('return-'+age,age)
+  }
   if(!option('clean')&&(age>=20&&age<30||age>56&&age<61)){
    await click('odyssey/lens')
    assert.ok((await draw('detail-'+age)).detail)
@@ -125,13 +154,33 @@ try{
   const restored=await draw('restored')
   assert.ok(!restored.nova&&!restored.shell&&!restored.slabs&&restored.stage===undefined)
   assert.deepEqual(await state(),before)
+  if(option('chart'))await chart('restored',false)
   await p.evaluate(()=>controls.action('journey/second-sun'))
   const outcome=await draw('second-sun')
   assert.equal(outcome.primary,'jupiter')
   assert.ok(outcome.nova&&!outcome.slabs)
+  // Keep the first view of Europa on neutral samplers for one complete
+  // frame. The decoded maps must allocate full-size GPU storage on arrival.
+  let release
+  if(late){
+   const pending=new Promise(done=>{release=done})
+   await p.route(/\/maps\/(lunar|stone)\.webp$/,async route=>{await pending;await route.continue()})
+  }
   await click('journey/europa-dawn')
   const ice=await draw('europa')
   assert.ok(ice.nova&&ice.primary==='europa'&&ice.visible&&ice.landed)
+  if(late){
+   const dimensions=()=>p.evaluate(()=>{
+    const {lunar,stone}=view.ground.uniform
+    return [lunar,stone].map(({value:t})=>[t.image.width,t.image.height])
+   })
+   const prior=await dimensions()
+   release()
+   assert.deepEqual(prior,[[1,1],[1,1]])
+   await p.evaluate(()=>view.ground.preload())
+   assert.ok((await dimensions()).flat().every(size=>size>1))
+   assert.ok((await draw('europa-textured')).nova)
+  }
   const ground=await state()
   await click('odyssey/restore')
   const home=await draw('ice-restored')

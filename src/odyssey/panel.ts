@@ -37,11 +37,19 @@ export class OdysseyPanel{
  }
  private setFrame(key:string,markup:()=>string){
   if(this.drawn===key)return
+  const active=this.element.querySelector<HTMLButtonElement>('button:focus-visible')?.dataset.action
   this.drawn=key
   this.element.hidden=!key
   this.element.dataset.chapter=key
   this.element.innerHTML=markup()
   document.body.classList.toggle('dawn-frame',!!key&&key!=='beacon')
+  if(active&&key){
+   // Timed cuts can replace a control between key presses. Keep Space
+   // on a button, away from thrust and the new flight at the final cut.
+   const next=this.element.querySelector<HTMLButtonElement>('[data-action="'+active+'"]')??
+    this.element.querySelector<HTMLButtonElement>(key==='dawn'?'[data-action="odyssey/free"]':'button')
+   next?.focus({preventScroll:true})
+  }
  }
  update(obscured:boolean){
   const {f,hud,panels,computer,eva}=this.c
@@ -93,6 +101,9 @@ export class OdysseyPanel{
  }
  action(opt:string){
   const {c}=this,{f,hud,panels}=c
+  // Controls blurs pointer activations before dispatch. Keyboard users
+  // should be able to press a toggle again without tabbing through the HUD.
+  const keyboard=document.activeElement instanceof HTMLButtonElement&&document.activeElement.dataset.action==='odyssey/'+opt
   if(panels.open)panels.close()
   if(opt==='lens'&&f.odyssey?.guided){
    const rig=hud.view.rig,close=!rig.odysseyDetail
@@ -126,6 +137,7 @@ export class OdysseyPanel{
   }
   hud.update(true)
   this.update(false)
-  document.getElementById('space')?.focus({preventScroll:true})
+  if(!keyboard||this.element.hidden)document.getElementById('space')?.focus({preventScroll:true})
+  else if(!this.element.contains(document.activeElement))this.element.querySelector('button')?.focus({preventScroll:true})
  }
 }

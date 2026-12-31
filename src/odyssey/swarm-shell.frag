@@ -5,6 +5,7 @@ uniform vec3 axisY;
 uniform vec3 axisZ;
 uniform vec3 eye;
 uniform vec3 light;
+uniform vec4 foregroundA;
 uniform mat3 moment;
 uniform float flatten;
 uniform float c;
@@ -61,6 +62,7 @@ void main(){
  vec3 n=hit/SHELL;
  float footprint=max(length(dFdx(n)),length(dFdy(n)));
  if(disc < -aa||dot(eye,dir)>=0.)discard;
+ if(foregroundA.w>0.&&dot(ray,foregroundA.xyz)>0.&&length(cross(ray,foregroundA.xyz))<foregroundA.w)discard;
 
  vec3 normal=normalize(n*vec3(1.,flatten,1.));
  float mu=sqrt(max(0.,disc)/a)/SHELL;

@@ -5,7 +5,7 @@ import {journeys} from '../src/imperium/journeys'
 
 test('Atlas and Start a flight find Odyssey chapters alongside worlds and existing journeys',async t=>{
  const vite=await createServer({
-  configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'
+  configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom'
  })
  t.after(()=>vite.close())
  const {Atlas}=await vite.ssrLoadModule('/src/ui/catalog.ts') as typeof import('../src/ui/catalog')
