@@ -2,7 +2,8 @@
 // Set PERILUNE_BASE=/perilune-lab/ for both commands to verify a Pages
 // subdirectory, or PERILUNE_BASE=/ for the site root. A --base ./ build
 // accepts PERILUNE_MOUNT=/any/folder/ when testing. OPTICS=ultra checks
-// the native WebGPU path in the second command.
+// the native WebGPU path in the second command. Append --odyssey to
+// also start at the lunar monolith and follow its reply without a network.
 // Exercise the real production package on loopback. The server has no
 // credentials or backend. Two subsequent releases are simulated in memory.
 import assert from 'node:assert/strict'
@@ -262,6 +263,35 @@ try{
    if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty offline portrait '+image.src)
   }))
  })
+ if(process.argv.includes('--odyssey')){
+  // Stay offline, with only the install package available. The monolith,
+  // flight logic and Jovian materials must survive a cold chapter link.
+  const link=base+'?journey=odyssey&renderer='+renderer+'&quality=low'
+  const response=await p.goto(link,{waitUntil:'domcontentloaded'})
+  assert.equal(response.status(),200)
+  assert.ok(response.fromServiceWorker())
+  await p.waitForSelector('#boot',{state:'detached'})
+  const picture=()=>p.locator(canvas).waitFor({state:'visible',timeout:native?240000:30000})
+  const chapter=key=>p.locator('#odyssey[data-chapter="'+key+'"]').waitFor({timeout:native?360000:120000})
+  const act=key=>activate('#odyssey button[data-action="odyssey/'+key+'"]')
+  await chapter('landing')
+  await picture()
+  console.log('Offline lunar landing',renderer)
+  await act('pulse')
+  // An overloaded software adapter can spend many wall-clock seconds
+  // on a single frame, while the simulator caps each tick at 0.5 s.
+  await p.locator('#odyssey:is([data-chapter=listening],[data-chapter=signal])').waitFor()
+  console.log('Offline transmission started')
+  await chapter('signal')
+  await act('follow')
+  await chapter('swarm')
+  await picture()
+  await act('free')
+  await p.locator('#odyssey').waitFor({state:'hidden'})
+  assert.equal(await p.locator('#display-error').count(),0)
+  assert.equal(requestCount,before+2)
+  console.log('Offline lunar signal and transfer to Jupiter passed',renderer)
+ }
  await settings()
  offline=false
  await context.setOffline(false)
