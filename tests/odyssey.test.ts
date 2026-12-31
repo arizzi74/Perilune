@@ -9,11 +9,39 @@ import {placeSite,placeSurface,siteAt} from '../src/expedition/sites'
 import {RoamBook,safeStop} from '../src/expedition/roam'
 import {odysseyFor,searchOdyssey} from '../src/odyssey/catalog'
 import {stageMoon,stageSwarm} from '../src/odyssey/stage'
-import {atMonolith,cueFor,transmit,fromOrbit} from '../src/odyssey/contact'
+import {atMonolith,cueFor,transmit,fromOrbit,receivedReply} from '../src/odyssey/contact'
 import {jovianCamera} from '../src/odyssey/camera'
 import {LUNAR_SITE,lunarDistance} from '../src/odyssey/lunar-site'
 import {shockArrival,novaShockRadius} from '../src/odyssey/nova-model'
-import {swarmAge,lunarAge,novaAge,validOdyssey,ENCLOSURE,SECOND_SUN} from '../src/odyssey/state'
+import {swarmAge,lunarAge,lunarFace,novaAge,validOdyssey,ENCLOSURE,SECOND_SUN} from '../src/odyssey/state'
+
+test('a survey answers on the pilot’s side, even after a walk behind the monolith and a saved flight',()=>{
+ const f=new Flight('moon')
+ assert.ok(stageMoon(f))
+ assert.ok(transmit(f))
+ assert.equal(lunarFace(f),1)
+ assert.ok(!Object.hasOwn(f.odyssey!,'rear'))
+ for(const side of [-1,1]){
+  const offset=new V(13*side,0,18*side)
+  assert.ok(transmit(f,true,offset))
+  assert.equal(lunarFace(f),side)
+  offset.negate()
+  assert.equal(lunarFace(f),side)
+  const file=readFlightFile(writeFlightFile({state:f.snapshot(),site:f.surfacePoint}))
+  assert.ok(file)
+  const next=Flight.branch(file.state)
+  assert.equal(lunarFace(next),side)
+  assert.ok(transmit(next))
+  assert.equal(lunarFace(next),1)
+ }
+ // A radio pulse from a lander behind the slab also faces the transmitter.
+ assert.ok(placeSurface(f,'moon',LUNAR_SITE.lat+.006,LUNAR_SITE.lon))
+ assert.ok(atMonolith(f)&&transmit(f))
+ assert.equal(lunarFace(f),-1)
+ stageSwarm(f)
+ assert.equal(lunarFace(f),1)
+ assert.ok(!Object.hasOwn(f.odyssey!,'rear'))
+})
 
 function wait(f:Flight,seconds:number){
  for(let left=seconds;left>1e-8;left-=.25)f.advance(Math.min(left,.25))
@@ -63,6 +91,39 @@ test('The site persists in free roam and the echo stays dormant until deliberate
  assert.ok(stageMoon(f,'aurora'))
  assert.equal(f.s.vehicle,'pl01')
  assert.equal(f.odyssey?.chapter,'landing')
+})
+
+test('A reply sent on foot remains available at a distant lunar lander after boarding and restoring',()=>{
+ const f=new Flight()
+ for(const offset of [.015,.1]){
+  assert.ok(placeSurface(f,'moon',LUNAR_SITE.lat+offset,LUNAR_SITE.lon))
+  assert.ok(lunarDistance(f)>400&&lunarDistance(f)<3000)
+  assert.ok(!atMonolith(f)&&!transmit(f))
+  assert.equal(cueFor(f),undefined)
+  assert.ok(transmit(f,true)) // EVA survey in reach of the slab
+  wait(f,3.75)
+  assert.equal(cueFor(f),undefined)
+  assert.ok(!receivedReply(f))
+  wait(f,.25)
+  assert.equal(cueFor(f),'reply')
+  assert.ok(receivedReply(f))
+  wait(f,21)
+  assert.ok(!transmit(f)&&!fromOrbit(f))
+  assert.equal(lunarAge(f),25)
+  assert.equal(f.s.primary,'moon')
+  assert.ok(!f.jump&&!f.ap&&f.s.onGround)
+  f.odyssey!.guided=false
+  const file=readFlightFile(writeFlightFile({state:f.snapshot(),site:f.surfacePoint}))
+  assert.ok(file)
+  const next=new Flight()
+  assert.ok(next.resumeSnapshot(file.state))
+  assert.equal(next.odyssey?.guided,false)
+  assert.equal(cueFor(next),'reply')
+  assert.ok(receivedReply(next)&&!transmit(next))
+  next.s.onGround=false
+  assert.equal(cueFor(next),undefined)
+  assert.ok(!receivedReply(next))
+ }
 })
 
 test('Surface presets preserve their real epoch and elapsed clock',()=>{
@@ -188,6 +249,8 @@ test('A corrupt story record cannot alter a live ship, camera or clock',()=>{
  const f=new Flight('io'),saved=f.snapshot()
  for(const o of [false,null,{},[],{chapter:'moon',since:0,guided:0},{chapter:'constructor',since:0,guided:false},
   ...[NaN,Infinity,-12,1e15].map(since=>({chapter:'jupiter',since,guided:true})),
+  {chapter:'landing',since:0,guided:true,rear:true},{chapter:'jupiter',since:0,guided:true,rear:true},
+  {chapter:'moon',since:0,guided:true,rear:false},{chapter:'moon',since:0,guided:true,rear:1},
   {chapter:'moon',since:0,guided:true,route:'jump'}]){
   assert.equal(validOdyssey(o,f.time),false)
   const state={...saved,odyssey:o} as typeof saved

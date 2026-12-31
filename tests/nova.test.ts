@@ -1,13 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {B} from '../src/sim/world'
+import {B,radius as surfaceRadius} from '../src/sim/world'
+import {mix,RAD,smooth} from '../src/sim/math'
 import {Flight} from '../src/sim/flight'
 import {stageSwarm} from '../src/odyssey/stage'
 import {novaAge} from '../src/odyssey/state'
-import {jovianIllumination,novaShockAt,novaShockRadius} from '../src/odyssey/nova-model'
+import {jovianIllumination,novaAxisRatio,novaShockAt,novaShockRadius} from '../src/odyssey/nova-model'
 
 const radius=B.jupiter.r
 const observer=radius*4.12
+
+test('a close polar pass stays outside the star until the ship crosses the local Jovian surface',()=>{
+ const axes=new Flight('jupiter').e.axes('jupiter')
+ const original=radius/B.jupiter.b
+ for(const age of [0,2.12,3,4,4.87,12,48,1e8]){
+  assert.equal(novaAxisRatio(age,observer),mix(original,1,smooth(age,2.12,4.87)))
+  for(let lat=-90;lat<=90;lat+=5){
+   const normal=axes.x.clone().multiplyScalar(Math.cos(lat*RAD)).addScaledVector(axes.y,Math.sin(lat*RAD))
+   const base=surfaceRadius(B.jupiter,normal)
+   for(const altitude of [-100,100,B.jupiter.atmos,3e6,5e6]){
+    const distance=base+altitude
+    const ratio=novaAxisRatio(age,distance)
+    if(altitude<=B.jupiter.atmos)assert.equal(ratio,original)
+    // Mirror uObserver and the shader's ellipsoid test at float precision.
+    const p=normal.clone().multiplyScalar(distance/radius)
+    const x=Math.fround(p.dot(axes.x)),z=Math.fround(p.dot(axes.z))
+    const y=Math.fround(Math.fround(p.dot(axes.y))*Math.fround(ratio))
+    assert.equal(x*x+y*y+z*z<1,altitude<0,'latitude '+lat+', altitude '+altitude)
+   }
+  }
+ }
+})
 
 test('The acoustic and optical fronts share one moving radius',()=>{
  assert.equal(novaShockRadius(-12),1)

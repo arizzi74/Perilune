@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {pilot} from './browser.mjs'
 
-const {browser,p,base,errors}=await pilot({width:320,height:568,touch:true,local:true})
+const {browser,p,base,errors}=await pilot({width:320,height:568,touch:true,local:!process.env.TEST_BASE})
 try{
  await p.goto(base+'sources.html')
  await p.setContent('<!doctype html><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body style="color:white;background:#ada18c"><canvas id="space" tabindex="-1"></canvas><div id="app"></div>')
@@ -14,6 +14,8 @@ try{
   const {OdysseyPanel}=await import('./src/odyssey/panel.ts')
   const {stageMoon,stageSwarm}=await import('./src/odyssey/stage.ts')
   const {stageEuropa}=await import('./src/odyssey/europa.ts')
+  const {LUNAR_SITE}=await import('./src/odyssey/lunar-site.ts')
+  const {placeSurface}=await import('./src/expedition/sites.ts')
   const {Flight}=await import('./src/sim/flight.ts')
   const {flightPicks}=await import('./src/ui/flight-picks.ts')
   const {roam}=await import('./src/ui/roam.ts')
@@ -21,6 +23,9 @@ try{
   const {home}=await import('./src/expedition/cards.ts')
   const {journeyList,filterJourneys}=await import('./src/expedition/journey-list.ts')
   const moon=new Flight('moon'),f=new Flight('jupiter'),ice=new Flight('jupiter')
+  const reply=new Flight('moon')
+  placeSurface(reply,'moon',LUNAR_SITE.lat+.015,LUNAR_SITE.lon,'pl01',LUNAR_SITE.epoch)
+  reply.odyssey={chapter:'moon',since:reply.time-6,guided:true}
   stageMoon(moon)
   stageSwarm(f)
   stageEuropa(ice)
@@ -58,6 +63,7 @@ try{
     quick.innerHTML='<div class="panel-top"><h2>Flight</h2></div><div class="panel-body">'+menus[scene]+'</div>'
     quick.hidden=false
    }else if(scene==='ice')controls.f=ice
+   else if(scene==='reply')controls.f=reply
    else if(scene==='receive'){
     controls.f=f
     f.odyssey={chapter:'moon',since:f.time-7,guided:true}
@@ -80,6 +86,7 @@ try{
     menu?all((scene==='picks'?'#panel':'#ex-content')+' button').filter(b=>/journey\/(odyssey|swarm|nova)$/.test(b.dataset.ex||b.dataset.action)):
     all('#odyssey button')
    if(menu?buttons.length!==(scene==='roam'?2:3):chapter.hidden||!buttons.length)fail.push('missing actions '+buttons.length)
+   if(scene==='reply'&&(chapter.dataset.chapter!=='reply'||!q('#odyssey [data-action="odyssey/follow"]')||q('#odyssey [data-action="odyssey/lens"]')))fail.push('returned EVA signal')
    if(scene==='listening'||scene==='signal'||typeof scene==='number'&&scene<96){
     const lens=q('#odyssey [data-action="odyssey/lens"]'),detail=controls.hud.view.rig.odysseyDetail
     if(lens?.getAttribute('aria-pressed')!==String(detail)||lens.textContent!==(detail?'Wide view':'Close-up'))fail.push('camera toggle')
@@ -143,7 +150,7 @@ try{
  const views=[[320,568],[375,812],[568,320],[812,375,44],[360,640],[390,844],[400,850],[480,320],
   [667,375],[741,1024],[768,1024],[896,414,44],[1366,768],[320,260],[400,300],[560,320],[667,375,44],
   [390,288],[760,519,44],[568,320,44],[420,312],[431,301],[546,308],[741,522],[447,315],[320,480]]
- const scenes=['beacon','receive','landing','listening','signal',0,4,11,22,34,45,54,56,61,72,84,96,'ice','picks','home','journeys','roam']
+ const scenes=['beacon','receive','landing','listening','signal','reply',0,4,11,22,34,45,54,56,61,72,84,96,'ice','picks','home','journeys','roam']
  const failures=[]
  let checked=0
  for(const [width,height,inset=0] of views){

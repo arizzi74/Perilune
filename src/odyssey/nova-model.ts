@@ -1,4 +1,4 @@
-import {smooth} from '../sim/math'
+import {mix,smooth} from '../sim/math'
 import type {Flight} from '../sim/flight'
 import {B,isJovian} from '../sim/world'
 import {ENCLOSURE,novaAge} from './state'
@@ -8,6 +8,14 @@ import {ENCLOSURE,novaAge} from './state'
 export function novaShockRadius(age:number){
  const t=Math.max(0,age-2.8)
  return 1+.44*t*t/(t+.55)
+}
+
+// Keep the photosphere on the flight model's ellipsoid near the atmosphere.
+// A sphere at the equatorial radius would engulf a polar observer 4,638 km up.
+export function novaAxisRatio(age:number,distance:number){
+ const {r,b}=B.jupiter
+ const round=smooth(age,2.12,4.87)*smooth(distance/r,1.02,1.3)
+ return mix(r/b,1,round)
 }
 
 export function novaShockAt(age:number,distance:number){

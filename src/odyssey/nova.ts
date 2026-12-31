@@ -3,7 +3,7 @@ import {B} from '../sim/world'
 import {foregroundDisc,solarOrder,type ForegroundLamp} from '../view/sky-depth'
 import vertexShader from '../view/screen.vert?raw'
 import fragmentShader from './nova.frag?raw'
-import {novaShockRadius} from './nova-model'
+import {novaAxisRatio,novaShockRadius} from './nova-model'
 
 export {jovianIllumination,novaShockAt,novaShockRadius} from './nova-model'
 
@@ -57,7 +57,7 @@ export class JovianNova{
   // The star can remain visible after Jupiter's own pass is sub-pixel.
   foregroundDisc(u.foregroundA.value,sun,distance)
   u.uLocal.value.set(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z)
-  u.uObserver.value.set(x.dot(eyeDelta)/r,y.dot(eyeDelta)/r,z.dot(eyeDelta)/r,r/B.jupiter.b)
+  u.uObserver.value.set(x.dot(eyeDelta)/r,y.dot(eyeDelta)/r,z.dot(eyeDelta)/r,novaAxisRatio(a,distance))
   u.uNova.value.set(a,shock,+low,+quiet)
   // Distinct eddy periods keep the surface circulating after the shell
   // dissipates. The reduced-effects setting slows both convection scales.

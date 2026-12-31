@@ -1,5 +1,5 @@
 import {onEuropa} from '../odyssey/europa'
-import {atMonolith,inViewingOrbit} from '../odyssey/contact'
+import {atMonolith,inViewingOrbit,receivedReply} from '../odyssey/contact'
 import type {Flight} from '../sim/flight'
 import {availableDestination,B,isGiant,isFrontier,isCompact,luminous,canLand,type Id} from '../sim/world'
 import {isPort} from '../sim/heighliner'
@@ -84,6 +84,7 @@ function odyssey(f:Flight){
    command('odyssey/restore','Restore Jupiter','Return to the normal Solar System from here','Orbit')
  }
  if(atMonolith(f))return command('odyssey/frame','Lunar monolith','Inspect the signal or leave the lander','Radio')
+ if(receivedReply(f))return command('odyssey/frame','Lunar signal','Reopen the reply from Jupiter','Radio')
  if(inViewingOrbit(f))return command('odyssey/local','Summon the swarm','Fiction · Begin the nova from your current orbit','Sparkles')
  if(f.d.id==='moon'||f.d.id==='jupiter')return command('journey/odyssey','A Space Odyssey','New flight · Find the lunar monolith','Moon')
  return ''

@@ -1,6 +1,7 @@
 // Smoke-test the released app with only public links and controls.
 // TEST_BASE=https://arizzi74.github.io/perilune/play/ node scripts/odyssey-live.mjs
 // Pass --touch or --webgpu to exercise those paths independently.
+// Set SCENES=bridge to fly the cockpit link and switch back to Chase.
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import sharp from 'sharp'
@@ -15,7 +16,7 @@ const {browser,p,base,errors,shot}=await pilot({width:touch?390:960,height:touch
 const dir='odyssey/live-'+new URL(base).hostname+'-'+engine+(touch?'-phone':'')
 await mkdir('checks/'+dir,{recursive:true})
 const pages=(process.env.SCENES||'odyssey,nova,europa-dawn').split(',')
-const chapters={odyssey:'landing',swarm:'swarm',nova:'swarm', 'second-sun':'dawn','europa-dawn':'ice'}
+const chapters={odyssey:'landing',swarm:'swarm',bridge:'swarm',nova:'swarm', 'second-sun':'dawn','europa-dawn':'ice'}
 const app=new URL(base)
 assert.ok(app.pathname.endsWith('/'))
 const visits=[]
@@ -44,14 +45,25 @@ async function still(key){
 try{
  for(const name of pages){
   assert.ok(Object.hasOwn(chapters,name))
-  const url=base+'?journey='+name+'&renderer='+engine+'&quality=low'
+  const journey=name==='bridge'?'swarm&camera=cockpit':name
+  const url=base+'?journey='+journey+'&renderer='+engine+'&quality=low'
   const response=await p.goto(url,{waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   await p.waitForSelector('#boot',{state:'detached'})
-  await p.locator('#odyssey[data-chapter="'+chapters[name]+'"]').waitFor()
+  if(name==='bridge')await p.locator('#pilot').waitFor({state:'visible'})
+  else await p.locator('#odyssey[data-chapter="'+chapters[name]+'"]').waitFor()
   await p.evaluate(()=>document.fonts.ready)
   assert.equal(await p.evaluate(()=>typeof window.flight),'undefined','Unexpected development hooks')
   await still(name)
+  if(name==='bridge'){
+   const press=touch?'tap':'click'
+   await p.locator('button[data-action="camera"]:visible').first()[press]()
+   await p.locator('button.selected[data-action="view/cockpit"]').waitFor()
+   await p.locator('button.option[data-action="view/chase"]')[press]()
+   await p.locator('#pilot').waitFor({state:'hidden'})
+   await p.locator('#odyssey:is([data-chapter=swarm],[data-chapter=nova],[data-chapter=dawn])').waitFor()
+   await still('back-on-deck')
+  }
   if(name==='odyssey'){
    await activate('odyssey/pulse')
    await p.locator('#odyssey[data-chapter="listening"], #odyssey[data-chapter="signal"]').waitFor()

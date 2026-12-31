@@ -44,6 +44,26 @@ test('The landed camera keeps the star and the vehicle inside portrait and lands
  }
 })
 
+test('the smaller sun clears upright landers as the two bearings cross on square screens',()=>{
+ for(const id of ['pl01','starship','eagle'] as const){
+  const f=new Flight(),cam=new PerspectiveCamera()
+  assert.ok(stageEuropa(f,id))
+  const nose=f.d.n.clone().multiplyScalar(f.s.spec.length-f.d.contact)
+  const feet=f.d.n.clone().multiplyScalar(-f.d.contact)
+  for(const aspect of [1.05,1.1,1.15,1.2,1.23]){
+   cam.aspect=aspect
+   for(const time of [0,8,19]){
+    f.odyssey!.since=f.time-SECOND_SUN-time
+    assert.ok(europaCamera(cam,f))
+    const sun=f.s.relative(f.e,'sun').project(cam),star=f.s.relative(f.e,'jupiter').project(cam)
+    const pose=[id,aspect,time].join(' ')
+    assert.ok(sun.y>nose.clone().project(cam).y+.02,pose)
+    assert.ok(star.y<.63&&feet.clone().project(cam).y>-.8,pose)
+   }
+  }
+ }
+})
+
 test('Ordinary Europa landings retain their normal camera and ship selection follows landing rules',()=>{
  const f=new Flight(),cam=new PerspectiveCamera()
  assert.ok(placeSurface(f,'europa',69,-53))

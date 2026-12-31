@@ -80,6 +80,7 @@ function corona(){
 
 class Armillary{
  readonly group=new T.Group()
+ private face:1|-1=1
  private readonly eclipse=new T.Mesh(new T.SphereGeometry(1.94,48,30),
   new T.MeshStandardMaterial({color:0x0d0e17,roughness:.43,metalness:.33,envMapIntensity:.35}))
  private readonly halo=corona()
@@ -104,18 +105,25 @@ class Armillary{
    this.orbits.push(plane)
   }
  }
- update(t:number,still:boolean){
+ update(t:number,still:boolean,face:1|-1=1){
   const open=smooth(t,1.45,4.52)*(1-smooth(t,11,14.93))
   this.group.visible=open>.002
   if(!this.group.visible){this.chamber.intensity=0;return}
+  // Reflect the orbit planes in the glass by reversing their X and Y
+  // tilts. All mesh scales stay positive, including the corona shells.
+  if(this.face!==face){
+   this.face=face
+   this.group.rotation.y*=-1
+   for(const plane of this.orbits)plane.children[0].rotation.x*=-1
+  }
   const bloom=smooth(t,3.8,5.08)*(1-smooth(t,10.68,13.2))
   const rise=still?0:smooth(t,10.72,14.99)
   const x=still?LUNAR_ECLIPSE.x:mix(cut,LUNAR_ECLIPSE.x,smooth(open,.02,.78))
-  this.group.position.set(x,LUNAR_ECLIPSE.y+29*rise,mix(depth*.5,LUNAR_ECLIPSE.z,open))
+  this.group.position.set(x,LUNAR_ECLIPSE.y+29*rise,face*mix(depth*.5,LUNAR_ECLIPSE.z,open))
   this.group.scale.set(open,open,.35*open)
   // Keep the eclipsing body spherical independently of orbit foreshortening.
   this.eclipse.scale.z=this.halo.scale.z=1/.35
-  this.chamber.position.set(-1.7,1.2,-2.61).multiplyScalar(open).applyQuaternion(this.group.quaternion).add(this.group.position)
+  this.chamber.position.set(-1.7,1.2,-2.61*face).multiplyScalar(open).applyQuaternion(this.group.quaternion).add(this.group.position)
   this.chamber.intensity=open*(8+13*bloom)
   this.halo.material.opacity=.57+.43*bloom
   this.paths.opacity=.47*open+.24*bloom
@@ -154,7 +162,7 @@ export class LunarPrism{
   // would recompile every lit WebGL material just as the pulse arrives.
   this.group.add(facet(-width*.5,cut-kerf*.5,this.glass),this.rib,this.core,this.glow,this.signal.group,this.signal.chamber)
  }
- update(clock:number,age:number,still:boolean,range:number){
+ update(clock:number,age:number,still:boolean,range:number,face:1|-1=1){
   const peak=smooth(age,0,3.92)*(1-smooth(age,11,15.92))
   const release=smooth(age,11,13.69)*(1-smooth(age,13.69,15.89))
   const after=smooth(age,11,15.92)
@@ -170,8 +178,9 @@ export class LunarPrism{
   this.rib.position.x=still?0:.137*peak+.066*release
   this.core.scale.x=kerf+this.rib.position.x
   this.core.position.x=cut+this.rib.position.x*.5
+  this.glow.position.z=face*(depth*.5+1.64)
   this.glow.intensity=range<460?5.8+4.8*wake+power*86+release*163+after*13:0
   this.glow.color.copy(amber).lerp(ice,release+.21*after)
-  this.signal.update(age,still)
+  this.signal.update(age,still,face)
  }
 }

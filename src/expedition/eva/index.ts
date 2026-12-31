@@ -1,4 +1,4 @@
-import {lunarAge} from '../../odyssey/state'
+import {lunarAge,lunarFace} from '../../odyssey/state'
 import {lunarFocusOffset} from '../../odyssey/lunar-site'
 import {transmit,atMonolith} from '../../odyssey/contact'
 import type * as T from 'three'
@@ -380,8 +380,11 @@ export class Eva{
    this.seen.add(dest.id)
    this.f.note('Surveyed '+dest.label,'good')
    const pad=this.surface?this.ground.survey:undefined
-   if(dest.id==='monolith'&&transmit(this.f,true)){
-    if(!this.damped?.matches)this.yawTo=dest.point.clone().sub(this.suit.p).add(lunarFocusOffset())
+   if(dest.id==='monolith'&&transmit(this.f,true,this.suit.p.clone().sub(dest.point))){
+    if(!this.damped?.matches){
+     const offset=lunarFocusOffset(lunarFace(this.f),this.ground.monolith.group.rotation.y)
+     this.yawTo=dest.point.clone().sub(this.suit.p).add(offset)
+    }
     this.notify('Signal received · Return to the flight deck to follow it to Jupiter',7)
    }else if(pad?.underground&&dest.id==='lookout'){
     // Sight the machine works once. Preserve free head movement and

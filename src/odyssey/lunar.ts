@@ -4,6 +4,7 @@ import type {Field} from '../expedition/surface/field'
 import type {Surface} from '../view/surface'
 import {LUNAR_SITE,lunarFootprint} from './lunar-site'
 import {LunarPrism} from './lunar-prism'
+import {lunarFace} from './state'
 import {LunarRegolith} from './lunar-regolith'
 import {LunarShadow} from './lunar-shadow'
 
@@ -74,7 +75,7 @@ export class LunarLandmark{
   const {x,z}=this.group.position
   const still=!!this.motion?.matches
   const range=surface.observer?.distanceTo(this.group.position)??Math.hypot(x,z,f.d.height)
-  this.prism.update(f.clock,age,still,range)
+  this.prism.update(f.clock,age,still,range,lunarFace(f))
   if(!this.offsite&&surface.ground&&Math.hypot(x,z,f.d.height)<2400){
    if(!this.shadow){
     this.shadow=new LunarShadow()

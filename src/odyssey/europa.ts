@@ -42,9 +42,13 @@ export function europaCamera(cam:PerspectiveCamera,f:Flight,still=false,yaw=0,pi
  const near=smooth(zoom,.46,.96)
  const side=Math.atan(horizontal*(.27+.232*near-.128*phone))
  const span=Math.max(s.spec.length,s.spec.beam)
- const range=span*(3.74-.92*phone-.238*pan)*clamp(zoom,.49,3.35)
- const incline=.086-.062*phone+.009*pan
- const frame=Math.atan(vertical*(.15+.088*near+.038*phone))
+ // At nearly square aspects the small sun crosses the noses of vertical
+ // landers. Raise the eye and pull back just through that crossing.
+ const upright=s.vehicle==='pl01'||s.vehicle==='starship'||s.vehicle==='eagle'
+ const crossing=upright?smooth(aspect,.86,1.05)*(1-smooth(aspect,1.23,4/3)):0
+ const range=span*(3.74-.92*phone-.238*pan)*(1+.47*crossing)*clamp(zoom,.49,3.35)
+ const incline=.086-.062*phone+.009*pan-.036*crossing
+ const frame=Math.atan(vertical*(.15+.088*near+.038*phone+.10*crossing))
  const slope=clamp(frame-incline-pitch,-1.34,1.34)
  const reach=range*Math.cos(slope),depth=Math.cos(side)*reach
  const look=tangent(star,n).applyAxisAngle(n,offset+yaw)

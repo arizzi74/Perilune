@@ -7,7 +7,7 @@
 #odyssey{--signal:#ffcf91;position:absolute;bottom:var(--foot);left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 7px;text-shadow:0 2px 6px #000b}
 #odyssey[data-chapter=beacon]{top:calc(var(--top) + var(--header) + 10px);bottom:auto;justify-content:center}
 #viewport:has(#odyssey[data-chapter=beacon]) #toast{top:calc(var(--top) + var(--header) + 63px)}
-#odyssey[data-chapter=landing],#odyssey[data-chapter=listening],#odyssey[data-chapter=signal]{--signal:var(--ice)}
+#odyssey[data-chapter=landing],#odyssey[data-chapter=listening],#odyssey[data-chapter=signal],#odyssey[data-chapter=reply]{--signal:var(--ice)}
 .dawn-info{display:grid;gap:4px;line-height:1;flex:none}
 .dawn-info small{color:var(--signal);font:500 11px/1.2 var(--mono);letter-spacing:2px}
 .dawn-info strong{font:500 clamp(20px,2.4vw,36px)/1.12 Space,Inter,sans-serif;letter-spacing:-.7px}

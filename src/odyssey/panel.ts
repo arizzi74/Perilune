@@ -1,7 +1,7 @@
 import type {Controls} from '../ui/controls'
 import {icon,type Icon} from '../ui/icons'
 import {clamp} from '../sim/math'
-import {atMonolith,cueFor,fromOrbit,transmit} from './contact'
+import {atMonolith,cueFor,fromOrbit,receivedReply,transmit} from './contact'
 import {ENCLOSURE,SECOND_SUN,lunarAge,swarmAge} from './state'
 import './panel.css'
 
@@ -76,6 +76,8 @@ export class OdysseyPanel{
    }else{
     this.setFrame('signal',()=>chapter('I  /  Signal received','Jupiter',jump()+lens()+free()+film(),true))
    }
+  }else if(cue==='reply'){
+   this.setFrame('reply',()=>chapter('I  /  Signal received','Jupiter',jump()+free()+film()))
   }else if(cue==='europa'){
    this.setFrame('ice',()=>chapter('IV  /  Europa','Twin dawn',
     key('spacewalk','Footprints','Walk',true)+free()+key('odyssey/restore','Orbit','Restore Jupiter')+film()))
@@ -121,7 +123,7 @@ export class OdysseyPanel{
    this.update(false)
    if(opt==='restore')hud.toast('Jupiter restored · Position unchanged')
    else hud.toast('Free flight · Reopen the encounter in Free roam')
-  }else if(opt==='follow'&&atMonolith(f)&&lunarAge(f)>=4){
+  }else if(opt==='follow'&&f.odyssey?.guided&&receivedReply(f)){
    // A deliberate chapter cut. Never start a burn or change a route just
    // because the pilot approached the artefact.
    c.action('journey/swarm')

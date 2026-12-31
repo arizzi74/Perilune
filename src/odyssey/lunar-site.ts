@@ -21,9 +21,9 @@ export const LUNAR_ECLIPSE={x:-1.29,y:9.2,z:LUNAR_SITE.depth*.5+3.94} as const
 
 // EVA markers target an eye point one metre above the selected floor.
 // Aim at the apparition itself, keeping its centre in a narrow portrait view.
-export function lunarFocusOffset(){
+export function lunarFocusOffset(side:1|-1=1,yaw=bearing){
  const {x,y,z}=LUNAR_ECLIPSE
- return v(x,y-1,z).applyAxisAngle(v(0,1),bearing)
+ return v(x,y-1,z*side).applyAxisAngle(v(0,1),yaw)
 }
 function fromMoon(n:V,a:Axes){
  return a.x.clone().multiplyScalar(n.x).addScaledVector(a.y,n.y).addScaledVector(a.z,n.z)
@@ -44,6 +44,15 @@ export function lunarTarget(f:Flight){
  const r=B.moon.r
  const elevation=relief('moon',r*normal.x,r*normal.y,r*normal.z)
  return fromMoon(normal,f.e.axes('moon')).multiplyScalar(r+elevation).sub(f.s.p)
+}
+
+// In the landing frame +x is east and +z is south. The suit can walk
+// round the slab, so use its actual offset at the instant of the pulse.
+export function rearOfMonolith(f:Flight,offset?:Pick<V,'x'|'z'>){
+ if(f.d.id!=='moon')return false
+ const direction=fromMoon(face,f.e.axes('moon'))
+ if(offset)return offset.x*direction.dot(f.d.east)-offset.z*direction.dot(f.d.north)<0
+ return lunarTarget(f)!.dot(direction)>0
 }
 
 // In the local mesh the grid itself is projected on the reference sphere.

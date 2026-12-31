@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {createServer} from 'vite'
 import {journeys} from '../src/imperium/journeys'
+import {RoamBook} from '../src/expedition/roam'
+import {placeSurface} from '../src/expedition/sites'
+import {LUNAR_SITE} from '../src/odyssey/lunar-site'
+import {transmit} from '../src/odyssey/contact'
+import {Flight} from '../src/sim/flight'
 
 test('Atlas and Start a flight find Odyssey chapters alongside worlds and existing journeys',async t=>{
  const vite=await createServer({
@@ -28,4 +33,19 @@ test('Atlas and Start a flight find Odyssey chapters alongside worlds and existi
  assert.deepEqual(actions('Ix').slice(0,3),['browse/ix','gate-target/ix','journey/vernii'])
  assert.deepEqual(actions('Ix',true).slice(0,2),['imperium-orbit/ix','journey/vernii'])
  assert.equal(actions('Ix gate')[0],'gate-target/ix')
+
+ await t.test('Free roam can reopen an EVA reply without starting another flight',async()=>{
+  const {roam}=await vite.ssrLoadModule('/src/ui/roam.ts') as typeof import('../src/ui/roam')
+  const f=new Flight(),book=new RoamBook()
+  assert.ok(placeSurface(f,'moon',LUNAR_SITE.lat+.015,LUNAR_SITE.lon))
+  const menu=()=>roam(f,book,'nearby',false)
+  assert.doesNotMatch(menu(),/data-action="odyssey\/frame"/)
+  assert.ok(transmit(f,true))
+  for(let i=0;i<20;i++)f.advance(.25)
+  f.odyssey!.guided=false
+  const before=f.snapshot(),options=menu()
+  assert.match(options,/data-action="odyssey\/frame"/)
+  assert.doesNotMatch(options,/data-action="(?:journey\/odyssey|odyssey\/pulse)"/)
+  assert.deepEqual(f.snapshot(),before)
+ })
 })

@@ -4,7 +4,7 @@ import type {Flight} from '../sim/flight'
 import type {Surface} from '../view/surface'
 import {atMonolith,inViewingOrbit} from './contact'
 import {LUNAR_ECLIPSE} from './lunar-site'
-import {lunarAge,swarmAge,ENCLOSURE,SECOND_SUN} from './state'
+import {lunarAge,lunarFace,swarmAge,ENCLOSURE,SECOND_SUN} from './state'
 
 // The magnified views are still live. The surface camera rides in the
 // landmark frame and the orbital telescope follows the actual Jovian limb.
@@ -33,17 +33,18 @@ export function detailFrame(cam:PerspectiveCamera,f:Flight,ground:Surface,yaw=0,
  }else if(lunarAge(f)>=0&&atMonolith(f)){
   const monument=ground.monolith.group,signal=ground.monolith.signal
   if(!monument.visible||!signal)return false
-  const age=lunarAge(f),track=quiet?0:smooth(age,1,11)
+  const age=lunarAge(f),face=lunarFace(f),track=quiet?0:smooth(age,1,11)
   const focus=quiet?1:smooth(age,.6,5.9)*(1-smooth(age,11.3,15.2))
-  const target=v(LUNAR_ECLIPSE.x,LUNAR_ECLIPSE.y,LUNAR_ECLIPSE.z)
+  const target=v(LUNAR_ECLIPSE.x,LUNAR_ECLIPSE.y,face*LUNAR_ECLIPSE.z)
   if(signal.visible&&!quiet)target.lerp(signal.position,smooth(age,1.9,3.8)*(1-smooth(age,11.56,14.4)))
-  target.lerp(v(0,20,1),1-focus)
+  target.lerp(v(0,20,face),1-focus)
   const bearing=clamp(.27-.55*track+yaw,-1.23,1.23)
   const height=clamp(-.18+track*.3-pitch,-.91,1.11)
   const radius=Math.max(9.8,(57-36*focus)*clamp(zoom,.48,2.1))
-  const eye=v(Math.sin(bearing)*Math.cos(height),Math.sin(height),Math.cos(bearing)*Math.cos(height))
+  // Orbit the answering face with the same screen-space drag direction.
+  const eye=v(face*Math.sin(bearing)*Math.cos(height),Math.sin(height),face*Math.cos(bearing)*Math.cos(height))
    .multiplyScalar(radius).add(target)
-  eye.z=Math.max(10,eye.z)
+  eye.z=face*Math.max(10,face*eye.z)
   const local=(p:typeof eye)=>p.applyQuaternion(monument.quaternion).add(monument.position)
   local(eye);local(target)
   eye.y=Math.max(eye.y,ground.surfaceHeight(eye.x,eye.z)+2.25)
