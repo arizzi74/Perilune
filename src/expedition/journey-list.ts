@@ -1,3 +1,4 @@
+import {odysseyChapters,searchOdyssey} from '../odyssey/catalog'
 import {icon as i,esc} from '../ui/icons'
 import {journeyPicture,type Journey} from '../imperium/journeys'
 import {districtFor,type DistrictId} from '../imperium/districts'
@@ -16,13 +17,18 @@ function tripCard(j:Journey,compact=false){
   '<small>'+name+' · '+mode+'</small><strong>'+title+'</strong>'+(compact?'':'<span>'+description+'</span>')+i('ArrowUpRight',18)+'</button>'
 }
 
+export function odysseyCards(chapters:readonly typeof odysseyChapters[number][]=odysseyChapters,compact=false){
+ return chapters.map(c=>'<button class="ex-card ex-trip" data-ex="go/journey/'+c.id+'" aria-label="Start new flight · '+c.title+' · '+c.description+'">'+
+  '<img src="'+base+c.image+'" loading="lazy" decoding="async" alt="">'+
+  '<small>'+c.place+' · '+c.label+'</small><strong>'+c.title+'</strong>'+(compact?'':'<span>'+c.description+'</span>')+i('ArrowUpRight',18)+'</button>').join('')
+}
 export function quickFlights(...ids:string[]){
  return ids.map(id=>tripCard(journeyFor(id)!,true)).join('')
 }
 
 export function moreJourneys(){
  return '<button class="ex-row ex-search-link" data-ex="tab/journeys">'+i('Search',19)+
-  '<span><strong>Interstellar journeys</strong><em>'+imperiumWorlds.length+' fictional worlds · Dune</em></span>'+i('ChevronRight',16)+'</button>'
+  '<span><strong>Interstellar journeys</strong><em>'+imperiumWorlds.length+' Dune worlds · A Space Odyssey</em></span>'+i('ChevronRight',16)+'</button>'
 }
 
 function worldCard(w:ImperiumWorld,district:DistrictId|undefined){
@@ -37,7 +43,7 @@ function worldCard(w:ImperiumWorld,district:DistrictId|undefined){
 }
 
 export function journeyList(){
- return '<div class="ex-trip-heading"><button class="ex-button" data-ex="tab/home">'+i('ArrowLeft',16)+'Explore</button><small>Dune · Fiction</small></div>'+
+ return '<div class="ex-trip-heading"><button class="ex-button" data-ex="tab/home">'+i('ArrowLeft',16)+'Explore</button><small>Space Odyssey · Dune · Fiction</small></div>'+
   '<div class="ex-title"><h2>Interstellar journeys</h2><p>Start a new flight or pick a world to choose your ship and conditions.</p></div>'+
   '<form id="ex-find-trip" role="search">'+i('Search',19)+'<input type="search" aria-label="Search journeys, worlds and landing sites" aria-controls="ex-trip-results" placeholder="World, site or journey" autocomplete="off" spellcheck="false">'+
   '<button type="button" data-ex="jump-sites" aria-label="Jump to all '+imperiumWorlds.length+' worlds">'+imperiumWorlds.length+' worlds '+i('ArrowDown',15)+'</button>'+
@@ -48,14 +54,15 @@ export function journeyList(){
 export function filterJourneys(content:HTMLElement,query=''){
  const {trips,missions,worlds,district}=matchingJourneys(query)
  const cards=content.querySelector<HTMLElement>('.ex-trips')!
- cards.hidden=!trips.length
- cards.innerHTML=trips.map(j=>tripCard(j)).join('')
+ const chapters=searchOdyssey(query)
+ cards.hidden=!trips.length&&!chapters.length
+ cards.innerHTML=odysseyCards(chapters)+trips.map(j=>tripCard(j)).join('')
  content.querySelector<HTMLElement>('.ex-trip-plans')!.innerHTML=missions.map(p=>
   '<button class="ex-row" data-ex="mission/'+p.id+'">'+badge(p)+'<span><small>Guided mission · '+p.steps.length+' steps</small>'+
   '<strong>'+esc(p.title)+'</strong></span>'+i('ChevronRight',16)+'</button>').join('')
  content.querySelector<HTMLElement>('[data-ex="jump-sites"]')!.hidden=!!query
  content.querySelector<HTMLElement>('[data-ex="clear-search"]')!.hidden=!query
- const flights=trips.length+missions.length
+ const flights=trips.length+missions.length+chapters.length
  content.querySelector<HTMLElement>('#ex-trip-results [role="status"]')!.textContent=flights+(flights===1?' flight':' flights')+' · '+worlds.length+(worlds.length===1?' world':' worlds')
  content.querySelector<HTMLElement>('.ex-worlds')!.innerHTML=worlds.map(w=>worldCard(w,district)).join('')||
   '<p>'+(flights?'No other landing sites match.':'No matches. Try Ix, thumper or Caladan.')+'</p>'

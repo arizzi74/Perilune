@@ -1,3 +1,5 @@
+import {SECOND_SUN,swarmAge} from '../odyssey/state'
+import {galilean} from '../sim/jovian'
 import type {Sound} from '../ui/sound'
 import {clamp} from '../sim/math'
 import type {Flight} from '../sim/flight'
@@ -6,15 +8,17 @@ import {alarm,survival} from './survival'
 import {galaxyAddress} from './galaxy/ids'
 import {isExternalAddress} from './deep/systems'
 
-export const cues=['Traces','Meridian','Redshift','Aerobrake','Passage','Beyond'] as const
+export const cues=['Traces','Meridian','Redshift','Aerobrake','Passage','Beyond','Penumbra'] as const
 export type Cue=typeof cues[number]
-type Playing={cue:Cue,source:AudioBufferSourceNode,gain:GainNode,start:number,end:number}
+type Playing={cue:Cue,source:AudioBufferSourceNode,gain:GainNode,start:number,end:number,freeze?:number,synced:boolean}
 export function soundtrack(f:Flight,galaxy=false,walking=false):Cue{
  const h=survival(f)
  if(galaxy)return 'Meridian'
  if(f.falling||isCompact(f.s.primary))return 'Redshift'
  if(f.jump)return 'Passage'
  if(h&&alarm(h)||!walking&&!f.s.onGround&&(f.d.pressure>1e3||f.s.burn>.25||f.s.heat>1e5))return 'Aerobrake'
+ const age=swarmAge(f)
+ if(age>=0&&age<SECOND_SUN&&!f.s.deep&&(f.s.primary==='jupiter'||galilean(f.s.primary)))return 'Penumbra'
  if(f.s.deep||isExternalAddress(galaxyAddress(f.d.id)??0))return 'Beyond'
  if(f.s.onGround||walking||regionOf(f.d.id)!=='sol')return 'Meridian'
  return 'Traces'
@@ -62,32 +66,66 @@ export class Score {
   this.manual=cue;this.clock=0;this.defer=0;this.pending=''
   if(cue&&!this.enabled)this.toggle(true)
  }
+ private ramp(cur:Playing,volume:number,t:number,dt:number){
+  const param=cur.gain.gain
+  if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t)
+  else {const vol=param.value;param.cancelScheduledValues(t);param.setValueAtTime(vol,t)}
+  param.linearRampToValueAtTime(volume,t+dt)
+ }
  private finish(dt:number){
   const cur=this.active
   if(!cur)return
   this.active=undefined
   const t=cur.gain.context.currentTime
-  const param=cur.gain.gain
-  if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t)
-  else {const vol=param.value;param.cancelScheduledValues(t);param.setValueAtTime(vol,t)}
-  param.linearRampToValueAtTime(0,t+dt)
+  this.ramp(cur,0,t,dt)
   cur.source.stop(t+dt+.02)
  }
- private start(ctx:AudioContext,name:Cue,clip:AudioBuffer){
-  const t=ctx.currentTime,fade=this.active?(name==='Passage'?1.1:2.6):.88
+ private syncCue(name:Cue,age:number){
+  return name==='Penumbra'&&!this.manual&&age>=0&&age<SECOND_SUN
+ }
+ private start(ctx:AudioContext,name:Cue,clip:AudioBuffer,f:Flight){
+  const age=swarmAge(f),synced=this.syncCue(name,age)
+  const offset=synced?Math.min(age,Math.max(0,clip.duration-.1)):0
+  const t=ctx.currentTime,fade=synced?.32:this.active?(name==='Passage'?1.1:2.6):.88
   this.finish(fade)
   const source=ctx.createBufferSource(),gain=ctx.createGain()
   source.buffer=clip
-  gain.gain.value=0;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+fade)
+  gain.gain.value=0;gain.gain.setValueAtTime(0,t)
+  if(!synced||!f.paused)gain.gain.linearRampToValueAtTime(1,t+fade)
   source.connect(gain);gain.connect(this.main!)
   source.onended=()=>{
    source.disconnect();gain.disconnect()
    if(this.active?.source===source)this.active=undefined
   }
-  source.start(t)
-  this.active={cue:name,source,gain,start:t,end:t+clip.duration}
+  source.start(t,offset)
+  this.active={cue:name,source,gain,start:t-offset,end:t-offset+clip.duration,synced}
+  if(synced&&f.paused){
+   source.playbackRate.value=0
+   this.active.freeze=t
+  }
  }
- private async load(ctx:AudioContext,name:Cue){
+ // The ignition is timed to the score. Pause with the scene and recover
+ // from a seek or a time-lapse without pitching up the orchestra.
+ private align(ctx:AudioContext,f:Flight,cur:Playing){
+  const t=ctx.currentTime
+  if(f.paused){
+   if(cur.freeze===undefined){
+    // A stopped playhead holds its last sample, which can be nonzero.
+    this.ramp(cur,0,t,.02)
+    cur.freeze=t;cur.source.playbackRate.value=0
+   }
+   return
+  }
+  if(cur.freeze!==undefined){
+   cur.start+=t-cur.freeze;cur.end+=t-cur.freeze
+   cur.source.playbackRate.value=1;cur.freeze=undefined
+   this.ramp(cur,1,t,.032)
+  }
+  const age=swarmAge(f)
+  if(cur.source.buffer&&f.actualRate===1&&Math.abs(t-cur.start-age)>1.3&&age<SECOND_SUN-1)
+   this.start(ctx,cur.cue,cur.source.buffer,f)
+ }
+ private async load(ctx:AudioContext,name:Cue,f:Flight){
   const seq=++this.seq
   this.loading?.abort()
   const controller=this.loading=new AbortController()
@@ -97,7 +135,7 @@ export class Score {
    if(!r.ok)throw Error()
    const clip=await ctx.decodeAudioData(await r.arrayBuffer())
    if(this.seq!==seq||!this.enabled)return
-   this.start(ctx,name,clip)
+   this.start(ctx,name,clip,f)
    this.error=false
   }catch{
    if(seq===this.seq&&this.enabled){this.error=true;this.retry=ctx.currentTime+30}
@@ -117,20 +155,23 @@ export class Score {
   if(f.jump&&!this.jump)this.releaseAt=t+9
   this.jump=!!f.jump
   let goal=this.manual??soundtrack(f,galaxy,walking)
-  if(!this.manual&&t<this.releaseAt&&!f.falling&&!galaxy)goal='Passage'
+  if(!this.manual&&t<this.releaseAt&&!f.falling&&!galaxy&&goal!=='Penumbra')goal='Passage'
   if(this.pending!==goal){
    this.pending=goal
-   this.defer=t+(this.manual||!this.active||goal==='Passage'||goal==='Redshift'?0:goal==='Aerobrake'?.6:3)
+   this.defer=t+(this.manual||!this.active||goal==='Passage'||goal==='Redshift'||goal==='Penumbra'?0:goal==='Aerobrake'?.6:3)
   }
   if(t<this.defer||t<this.retry)return
   if(this.loading&&this.wanted===goal)return
   if(this.active?.cue===goal){
    if(this.loading){this.seq++;this.loading.abort();this.loading=undefined}
-   if(this.active.end-t<2.8&&this.active.source.buffer)this.start(ctx,goal,this.active.source.buffer)
+   const cur=this.active,buffer=cur.source.buffer
+   if(cur.synced!==this.syncCue(goal,swarmAge(f))&&buffer)this.start(ctx,goal,buffer,f)
+   else if(cur.synced)this.align(ctx,f,cur)
+   else if(cur.end-t<2.8&&buffer)this.start(ctx,goal,buffer,f)
    return
   }
   if(t<this.clock)return
   this.clock=t+.2
-  void this.load(ctx,goal)
+  void this.load(ctx,goal,f)
  }
 }

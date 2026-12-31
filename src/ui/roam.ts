@@ -1,3 +1,5 @@
+import {onEuropa} from '../odyssey/europa'
+import {atMonolith,inViewingOrbit} from '../odyssey/contact'
 import type {Flight} from '../sim/flight'
 import {availableDestination,B,isGiant,isFrontier,isCompact,luminous,canLand,type Id} from '../sim/world'
 import {isPort} from '../sim/heighliner'
@@ -76,6 +78,16 @@ function actions(f:Flight){
  const arrival=!d.b.atmos||isFrontier(id)||isImperial(id)&&isDuneVehicle(s.vehicle)?'land':'entry'
  return command('plot/'+id+'/'+arrival,giant?'Explore the atmosphere':'Land on '+name(id),giant?'Review the one-way descent':'Review a powered approach from this orbit','ArrowDownToLine')
 }
+function odyssey(f:Flight){
+ if(f.odyssey?.chapter==='jupiter'){
+  return (inViewingOrbit(f)||onEuropa(f)?command('odyssey/frame','Watch Jupiter','Frame the encounter from your position','Eye'):'')+
+   command('odyssey/restore','Restore Jupiter','Return to the normal Solar System from here','Orbit')
+ }
+ if(atMonolith(f))return command('odyssey/frame','Lunar monolith','Inspect the signal or leave the lander','Radio')
+ if(inViewingOrbit(f))return command('odyssey/local','Summon the swarm','Fiction · Begin the nova from your current orbit','Sparkles')
+ if(f.d.id==='moon'||f.d.id==='jupiter')return command('journey/odyssey','A Space Odyssey','New flight · Find the lunar monolith','Moon')
+ return ''
+}
 export function roam(f:Flight,book:RoamBook,tab:Neighbors,mission:boolean){
  const {s,d}=f,id=s.primary,here=s.deep?deepName(s.deep.id):f.interstellar?'Interstellar space':d.b.name
  const local=!s.deep&&!f.interstellar&&availableDestination(id)
@@ -100,7 +112,7 @@ export function roam(f:Flight,book:RoamBook,tab:Neighbors,mission:boolean){
  const tip=tab==='pins'?'Use the pin beside a destination to save it here.':tab==='recent'?'This list fills as you arrive at new worlds.':'Open the atlas to find a star system.'
  const next=mission?command('unguided','Leave mission','Keep this ship and location. End the checklist.','Compass'):''
  const log=(!mission&&safeStop(f)?button('roam-save','Save this stop','MapPin'):'')+button('expedition/journal','Journal','BookOpen')
- return hero+controls+(book.stops.length&&!book.onCurrentFlight&&!mission?recover(book):'')+next+actions(f)+serviceLink+(mission?'':boardLink(f))+tending+
+ return hero+controls+(book.stops.length&&!book.onCurrentFlight&&!mission?recover(book):'')+next+(disabled||mission?'':odyssey(f))+actions(f)+serviceLink+(mission?'':boardLink(f))+tending+
   (disabled?'':'<div class="roam-tabs">'+tabs+'</div><div class="roam-list">'+(paths||'<p class="roam-tip">'+tip+'</p>')+'</div>')+
   '<div class="eyebrow">'+(book.persistent?'Saved on this device':'Saved for this session')+'</div>'+
   (book.onCurrentFlight||mission?recover(book):'')+recover(book,1)+

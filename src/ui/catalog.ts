@@ -4,8 +4,9 @@ import {icon,fmt,dist,esc} from './icons'
 import {imperialBody,imperialBodies,imperialIds,isImperial,isImperialStar,isImperialRegion,worldOf} from '../imperium/orbits'
 import {gateMatches} from './heighliner-search'
 import {isPort,type PortId} from '../sim/heighliner'
-import {flightPicks,journeyTile} from './flight-picks'
+import {flightPicks,journeyTile,odysseyTile} from './flight-picks'
 import {matchingJourneys} from '../expedition/journey'
+import {searchOdyssey} from '../odyssey/catalog'
 import {featuredSystems,imperialMatches,searchKey as norm} from './map-imperium'
 import {fluxLabel,surveyProfile} from './survey-profile'
 import {thumb} from './layout'
@@ -80,13 +81,16 @@ function searchResults(q:string,start=false){
  for(const {id,rank} of matches)scores.push({id,score:rank})
  const all=query==='dune'||query==='imperium'
  const ids=all?imperialIds:scores.filter(x=>x.score<9).sort((a,b)=>a.score-b.score).map(x=>x.id)
- const trips=query.length>=2?matchingJourneys(q).trips:[]
- const options=trips.length?'<div class="eyebrow">Start a journey</div><div class="journey-match">'+trips.map(journeyTile).join('')+'</div>':''
+ const trips=query.length>=2?matchingJourneys(q).trips.map(journeyTile):[]
+ const chapters=query.length>=2?searchOdyssey(q).map(odysseyTile):[]
+ const options=trips.length||chapters.length?'<div class="eyebrow">Start a journey</div><div class="journey-match">'+chapters.join('')+trips.join('')+'</div>':''
  const first=ids[0]
  if(!ids.length)return options||cards([])
- const exact=first&&isPort(first)&&!all&&(norm(B[first].name)===query||first===query||matches[0]?.rank===0)
+ const exact=norm(B[first].name)===query||first===query||matches[0]?.rank===0
  const aliases=new Map<Id,string|undefined>(matches.map(m=>[m.id,m.alias]))
- if(exact||options&&!all)return '<div class="catalog-list">'+bodyCard(first,start,true,aliases.get(first))+
+ // Keep exact destinations and gate approaches first. A chapter name
+ // like “nova” should still precede unrelated partial world matches.
+ if(!all&&(trips.length||exact&&(isPort(first)||chapters.length)))return '<div class="catalog-list">'+bodyCard(first,start,true,aliases.get(first))+
   (!start&&isPort(first)?gateCard(first):'')+'</div>'+options+(ids.length>1?cards(ids.slice(1),start,aliases):'')
  return options+cards(ids,start,aliases)
 }

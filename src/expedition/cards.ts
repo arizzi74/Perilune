@@ -11,7 +11,7 @@ import {sites,otherSites,siteAt,fieldKey} from './sites'
 import {isGalaxyBody} from './galaxy/ids'
 import {galaxyThumbnail} from './galaxy/portrait'
 import {vistas} from './galaxy/vistas'
-import {moreJourneys,quickFlights} from './journey-list'
+import {moreJourneys,quickFlights,odysseyCards} from './journey-list'
 import type {Flight} from '../sim/flight'
 import type {Journal,Memory} from './journal'
 
@@ -48,6 +48,8 @@ export function home(f:Flight){
  '<div class="ex-quick"><button class="ex-card ex-launch" data-ex="go/ascent" '+art('launch')+'>'+
  '<small>Starbase &nbsp; / &nbsp; Texas</small><strong>Launch Starship</strong>'+
  '<span>Fly to Earth orbit</span>'+i('ArrowUpRight',17)+'</button>'+quickFlights('crossing','sandstorm')+'</div>'+
+ group('A Space Odyssey','Fiction · Three starting points')+
+ '<div class="ex-quick">'+odysseyCards(undefined,true)+'</div>'+
  moreJourneys()+
  group('Choose an expedition','Free exploration')+
  row('go/beyond','Waypoints','Intergalactic atlas','Nine galaxies, Choir Gate and the space between.')+
@@ -189,7 +191,7 @@ export function lab(f:Flight,stellar:{spinning:boolean,motion:boolean}){
   row('go/science','FlaskConical','Flight model','Physics, limitations and scientific sources.'))
 }
 export function music(s:Score){
- const subtitles=['Earth orbit','Wide spaces','Compact objects','Atmospheric entry','Interdimensional jump','Intergalactic flight']
+ const subtitles=['Earth orbit','Wide spaces','Compact objects','Atmospheric entry','Interdimensional jump','Intergalactic flight','Jovian ignition']
  return group('Soundtrack',s.enabled?'Music on':'Music off')+
  '<div class="ex-two"><section>'+stack(row('music','Music2','Original score','Crossfades during flight. Voice mode lowers the mix.',s.enabled),
  '<label class="ex-fader">Music volume<input type="range" min="0" max="100" step="1" value="'+Math.round(s.level*100)+'" id="ex-volume"><output>'+Math.round(s.level*100)+'%</output></label>')+

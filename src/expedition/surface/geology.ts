@@ -5,6 +5,28 @@ const basalt=0x49332b
 const ice=0xbcd8ed
 const rust=0x9b4726
 type Stack=[number,number,number][]
+// Fractional surface tags select the fractured variant of the ice BRDF.
+// The parent material is still ice when rounded to the nearest integer.
+const pressureIce=kind.ice+.25
+const floeBeds=[0x91aab8,0xa0b7c3,0xbfced5]
+const ridgeBeds=[0x7796a7,0xa0b9c9,0xc5d4dc,0xa6bfcc,0x976548,0x243b4c,
+ 0x835238,0xa0b6c1,0xcddbe3,0xb0c3cd,0x839fae]
+
+// Extrude a broken edge through the beds of one raft. Keep the outer
+// corners and derive the fracture from its original, seeded footprint.
+// A single extra point per side gives the exposed lip a chipped silhouette.
+function breakIce(ring:P[],p:Point,r:number,h:number,dy:number,heading:number){
+ const result:P[]=[]
+ for(let j=0;j<ring.length;j++){
+  const a=ring[j],b=ring[(j+1)%ring.length]
+  const phase=heading+3.83*j,t=.5+.215*Math.cos(phase)+.12*Math.sin(phase+dy*4.8)
+  const x=mix(a[0],b[0],t),z=mix(a[2],b[2],t)
+  const offset=dy<0?0:.17*Math.sin(phase*2.7+dy*4.68)-.074
+  const nick=dy<0?0:Math.min(r,h)*(.126*Math.sin(phase*1.63)-.19*Math.max(0,dy-.46))
+  result.push(a,[x+(x-p.x)*offset,mix(a[1],b[1],t)+nick,z+(z-p.z)*offset])
+ }
+ return result
+}
 // A broken, tilted prism. Beds share a footprint, but each face recedes
 // at a slightly different rate. The bottom penetrates the terrain mesh.
 function outcrop(l:Layout,p:Point,r:number,h:number,beds:Stack,polar=false,tilt=.2,n=7){
@@ -12,6 +34,8 @@ function outcrop(l:Layout,p:Point,r:number,h:number,beds:Stack,polar=false,tilt=
  const bottom=height(x,z),heading=rand()*TAU
  const u=Math.cos(heading),w=Math.sin(heading)
  const lean=tilt*(rand()-.5)*2
+ const floe=polar&&l.id==='europa'
+ const split=floe&&r>(l.small?1.6:.74)&&Math.hypot(x-l.x,z-l.z)<125
  const circumference=Array.from({length:n},(_,i)=>{
   const t=(i+rand()*.32)*TAU/n
   const dr=r*(.78+rand()*.39)
@@ -19,22 +43,44 @@ function outcrop(l:Layout,p:Point,r:number,h:number,beds:Stack,polar=false,tilt=
   return [u*xx-w*zz,w*xx+u*zz,.88+rand()*.16]
  })
  let last:P[]=[]
- for(const [dy,width,color] of beds){
-  const ring:P[]=circumference.map(([a,b,s])=>{
+ for(const [i,[dy,width,color]] of beds.entries()){
+  const corners:P[]=circumference.map(([a,b,s])=>{
    const k=width*(.96+rand()*.08)
+   if(floe&&dy>0){
+    // A tilted plate splits along its loaded side. Opposing corners
+    // recede unequally and fracture across a common plane of weakness.
+    const along=(u*a+w*b)/r,across=(u*b-w*a)/r
+    const cut=.27*along+.17*across+1.15*(s-.96)
+    const lip=k*(1+dy*(Math.min(.15,cut)-.026)-(dy>.95?.1:0))
+    const rise=dy*h*(s+.22*along-.16*across+.24*lean)+r*along*lean*.48
+    return [x+a*lip+dy*h*.148*u,bottom+rise,z+b*lip+dy*h*.148*w]
+   }
    return [x+a*k+dy*h*tilt*.23*u,
     bottom+dy*h*s+(u*a+w*b)*lean+(dy<0?-r*.49:0),z+b*k+dy*h*tilt*.23*w]
   })
+  const ring=split?breakIce(corners,p,r,h,dy,heading):corners
   if(last.length){
    for(let j=0;j<n;j++){
     const m=(j+1)%n
-    g.tint(color,.77+rand()*.38,polar?kind.ice:kind.rock).quad(last[j],ring[j],ring[m],last[m])
+    const light=.77+rand()*.38
+    if(floe)g.tint(floeBeds[i-1],.44+.56*light,pressureIce)
+    else g.tint(color,light,polar?kind.ice:kind.rock)
+    if(split){
+     const a=2*j,b=a+1,c=2*m
+     g.quad(last[a],ring[a],ring[b],last[b])
+     g.tint(floeBeds[i-1],1.05-.19*Math.sin(heading+3.83*j),pressureIce)
+     g.quad(last[b],ring[b],ring[c],last[c])
+    }else g.quad(last[j],ring[j],ring[m],last[m])
    }
   }
   last=ring
  }
  const cap:P=[x+h*tilt*.23*u,bottom+h,z+h*tilt*.23*w]
- for(let j=0;j<n;j++)g.tri(last[j],cap,last[(j+1)%n])
+ if(floe){
+  cap[1]+=h*(.24*lean+.09)
+  g.tint(0xd0dce1,1,pressureIce)
+ }
+ for(let j=0;j<last.length;j++)g.tri(last[j],cap,last[(j+1)%last.length])
  if(h>.35)l.field.block(x,z,r*.9)
 }
 
@@ -90,8 +136,7 @@ function crack(l:Layout,p:Point,angle:number,scale:number,secondary=false){
  const {rand,rock:g,height}=l
  const u=Math.cos(angle),w=Math.sin(angle)
  const europa=l.id==='europa',jets=l.id==='enceladus'
- const salt=europa?0x9c5330:0x286990
- const bands=[0x86b9d1,0xc0e2f5,0xf1fcff,0x9ecde9,salt,0x092439,salt,0x91c1dc,0xdfedf4,0xbfdce9,0x619ac0]
+ const bands=europa?ridgeBeds:[0x86b9d1,0xc0e2f5,0xf1fcff,0x9ecde9,0x286990,0x092439,0x286990,0x91c1dc,0xdfedf4,0xbfdce9,0x619ac0]
  let last:P[]=[]
  const count=l.small?114:182
  const step=secondary?3.1:1.9
@@ -103,17 +148,19 @@ function crack(l:Layout,p:Point,angle:number,scale:number,secondary=false){
   const width=scale*(.78+rand()*.24+.17*Math.sin(.11*d))
   const power=scale*(.54+rand()*.39+.24*Math.cos(d*.053)+.16*Math.sin(d*.277))
   const high=secondary?1.78:1
+  const phase=.65*d+.37*drift
   const row:P[]=[]
   const ys=[-.45,.49,2.1,2.44,1.85,.13,.13,1.45,2.16,1.89,.51,-.47]
   const xs=[-7,-5.27,-3.69,-2.61,-1.69,-1,1,1.41,2.5,3.8,5.17,6.6]
   for(let j=0;j<xs.length;j++){
    const t=width*xs[j]+drift
    const x=p.x+d*u-t*w,z=p.z+d*w+t*u
-   const y=height(x,z)+mix(-.071,j===5||j===6?.15:high*ys[j]*power,landBridge)
+   const face=europa?1+.119*Math.sin(phase+j*2.41)+.082*Math.cos(i*2.8+j*4.56):1
+   const y=height(x,z)+mix(-.071,j===5||j===6?.15:high*ys[j]*power*face,landBridge)
    row.push([x,y,z])
   }
   if(last.length)for(let j=0;j<bands.length;j++){
-   g.tint(bands[j],.82+rand()*.38,j===5||j===4||j===6?kind.rock:kind.ice)
+   g.tint(bands[j],.82+rand()*.38,j===5||j===4||j===6?kind.rock:europa?pressureIce:kind.ice)
    g.quad(last[j+1],row[j+1],row[j],last[j])
   }
   last=row

@@ -4,6 +4,7 @@ import {availableDestination} from './sim/catalog'
 import {isScenicPass} from './expedition/optics/routes'
 import {polarTarget,footprintIds} from './expedition/optics/polar'
 import {vistas} from './expedition/galaxy/vistas'
+import {odysseyFor} from './odyssey/catalog'
 import {journeyFor} from './expedition/journey'
 import './ui/style.css'
 import './ui/panels.css'
@@ -159,16 +160,17 @@ async function initialize(){
  }
  const site=params.get('site'),plan=params.get('plan')
  const gate=params.get('gate'),destination=params.get('exit')
- const journey=!site&&!deep&&!dune&&!params.has('heighliner')&&journeyFor(params.get('journey')??'')
+ const chapter=params.get('journey')??''
+ const journey=!site&&!deep&&!dune&&!params.has('heighliner')&&(odysseyFor(chapter)??journeyFor(chapter))
  if(journey)controls.action('journey/'+journey.id)
  const missingSite=site&&!placeSite(flight,site,selectedVehicle)
  if(params.get('survival')==='1')configure(flight.s,true)
  // Settle the initial vehicle change before selecting the bridge. This
  // keeps a linked cockpit shot intact through the first GPU warm-up.
- if((deep||flight.port)&&params.get('camera')==='cockpit'){
+ if((deep||flight.port||flight.odyssey?.chapter==='jupiter')&&params.get('camera')==='cockpit'){
   view.rig.update(flight,0)
   view.rig.change('cockpit')
-  view.rig.pitch=.12
+  view.rig.pitch=flight.odyssey?0:.12
  }
  if(flight.port&&params.get('camera')==='horizon'){
   view.rig.update(flight,0);flight.port.panorama=true;view.rig.change('orbit')
@@ -182,6 +184,7 @@ async function initialize(){
  const startLiner=isPort(params.get('heighliner'))
  if(startLiner)controls.heighliner.start(params)
  controls.imperium.update(true)
+ if(flight.s.onGround&&(flight.d.id==='moon'||flight.d.id==='europa'))await view.ground.preload()
  await view.optics.warm(()=>view.draw(flight,0))
  hud.ready()
  if(practice&&!practiceReady)hud.toast('This lesson could not start. Returned to Earth orbit.','warn')
@@ -294,7 +297,7 @@ async function initialize(){
    controls.frame(dt)
    if(!hud.map){
     const rig=view.rig
-    const key=[flight.s.vehicle,rig.trackingCarrier,rig.mode,rig.linerAngle,rig.linerExterior,rig.weatherId,rig.polar?.south,rig.polar?.selection,rig.iceSky,rig.pitch,rig.yaw,rig.zoom,
+    const key=[flight.s.vehicle,rig.trackingCarrier,rig.mode,rig.linerAngle,rig.linerExterior,rig.weatherId,rig.polar?.south,rig.polar?.selection,rig.iceSky,rig.pitch,rig.yaw,rig.zoom,rig.odysseyDetail,
      flight.tesseract?.angle,flight.tesseract?.travel,hud.clean,flight.target,flight.gateTarget,view.quality,view.sky.stellar.motion,canvas.width,canvas.height].join()
     if(!flight.paused||key!==cameraKey||controls.exp.equipment.gyro.enabled)settle=t+1000
     cameraKey=key

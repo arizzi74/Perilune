@@ -84,6 +84,12 @@ export class RoamBook{
  private initialTarget=''
  private assigned=false
  private lastWrite=0
+ private observedEvent?:Flight['odyssey']
+ private observedGuide?:boolean
+ private rememberEvent(f:Flight){
+  this.observedEvent=f.odyssey
+  this.observedGuide=f.odyssey?.guided
+ }
  get onCurrentFlight(){return this.assigned}
  constructor(private store=storage()){
   const data=load(store)
@@ -142,6 +148,7 @@ export class RoamBook{
   this.lastAt=f.clock
   this.lastLocation=key
   this.start=f.startCount
+  this.rememberEvent(f)
   this.assigned=true
   this.dirty=false
   this.write()
@@ -154,6 +161,7 @@ export class RoamBook{
   if(!checked||!f.resumeSnapshot(checked.state))return false
   f.surfacePoint=checked.site;f.surfaceStart=!!checked.site
   this.start=f.startCount;this.lastLocation=location(f)
+  this.rememberEvent(f)
   this.lastAt=this.time=f.clock
   this.assigned=index===0
   this.initialTarget=f.target
@@ -169,8 +177,15 @@ export class RoamBook{
    this.initialTarget=f.target
    this.time=this.lastAt=-1;this.lastLocation=this.safePlace=''
    this.dirty=this.wasActive=this.assigned=false
+   this.rememberEvent(f)
   }
   if(mission||f.s.destroyed||f.plunge)return
+  // An explicit pulse, replay or restoration can change the world while
+  // the pilot is stationary. Opening a preset alone leaves old stops intact.
+  if(this.observedEvent!==f.odyssey||this.observedGuide!==f.odyssey?.guided){
+   this.dirty=true
+   this.rememberEvent(f)
+  }
   const busy=f.ap||!!f.jump||!!f.liners.pilot||!!f.port&&!f.s.onGround||!!f.s.throttle||f.s.burn>.001||f.axes.lengthSq()>0||f.translation.lengthSq()>0
   if(busy||f.target!==this.initialTarget||this.lastLocation&&this.lastLocation!==location(f))this.dirty=true
   if(busy){this.wasActive=true;this.safePlace='';return}

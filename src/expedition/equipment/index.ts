@@ -1,3 +1,5 @@
+import {novaShockAt} from '../../odyssey/nova-model'
+import {novaAge} from '../../odyssey/state'
 import {clamp} from '../../sim/math'
 import {icon,fmt,esc} from '../../ui/icons'
 import type {Controls} from '../../ui/controls'
@@ -68,7 +70,9 @@ export class Equipment{
   const actuator=pad.vibrationActuator
   const {s,d}=this.c.f,t=performance.now()
   if(!this.tactile||!actuator||t<this.rumbleAt||this.c.f.paused)return
-  const load=clamp((s.load-1.6)/7+.42*s.burn+.22*clamp(d.pressure/100000))
+  const age=novaAge(this.c.f)
+  const shock=age>2&&age<27&&!s.deep?novaShockAt(age,s.relative(this.c.f.e,'jupiter').length()):0
+  const load=Math.max(shock,clamp((s.load-1.6)/7+.42*s.burn+.22*clamp(d.pressure/100000)))
   if(load<.05)return
   this.rumbleAt=t+135
   try{

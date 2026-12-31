@@ -15,11 +15,11 @@ const check=async(route,code,headers={},options={})=>{
 }
 for(const route of ['/.apikey','/.env','/server/index.mjs','/src/main.ts','/deploy/perilune.service'])await check(route,404)
 const index=await fs.readFile(path.join(dist,'index.html'),'utf8')
-for(const query of ['','?start=gargantua','?launch=day&step=separation','?journey=wormsign']){
+for(const query of ['','?start=gargantua','?launch=day&step=separation','?journey=wormsign','?journey=odyssey']){
  const r=await check(query,308,{},{redirect:'manual'})
  assert.equal(new URL(r.headers.get('location'),base).href,base+'/'+query)
 }
-for(const page of ['/','/?start=gargantua','/?launch=day&step=separation','/?heighliner=routes','/?start=earth&heighliner=saturn&linerAt=.35']){
+for(const page of ['/','/?journey=odyssey','/?journey=swarm','/?journey=nova','/?journey=europa-dawn','/?start=gargantua','/?launch=day&step=separation','/?heighliner=routes','/?start=earth&heighliner=saturn&linerAt=.35']){
  const r=await check(page,200)
  assert.match(r.headers.get('content-security-policy')||'',/default-src 'none'/)
  assert.ok(r.headers.get('content-security-policy').includes("connect-src 'self' https://api.openai.com;"))
@@ -61,6 +61,8 @@ for(const [file,mime] of [
  ['spacetime/hypercube.webp','image/webp'],['spacetime/bridge.webp','image/webp'],['spacetime-chart.pdf','application/pdf'],
  ['beyond-1080.mp4','video/mp4'],['beyond.mp4','video/mp4'],['beyond-480.mp4','video/mp4'],['beyond.webp','image/webp'],['beyond-posters/city.webp','image/webp'],
  ['beyond/whirlpool.webp','image/webp'],['score/beyond.mp3','audio/mpeg'],
+ ['explore/sites/monolith.webp','image/webp'],['explore/swarm.webp','image/webp'],['explore/nova.webp','image/webp'],
+ ['effects/pulse.mp3','audio/mpeg'],['effects/relay.mp3','audio/mpeg'],['effects/impact.mp3','audio/mpeg'],['score/penumbra.mp3','audio/mpeg'],
  ['score/traces.mp3','audio/mpeg'],['trajectories/jupiter.bin','application/octet-stream'],
  ['maps/earth-compact/0-0.webp','image/webp'],['explore/sky/rim.webp','image/webp'],['explore/lights/jupiter.webp','image/webp']
 ]){

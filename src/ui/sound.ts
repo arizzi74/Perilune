@@ -1,3 +1,4 @@
+import {OdysseyAudio} from '../odyssey/sound'
 import {Acoustics,type Field} from '../expedition/equipment/acoustic'
 import {isGiant} from '../sim/world'
 import {fieldSurge} from '../sim/drive'
@@ -42,6 +43,7 @@ export class Sound{
  private burning=false
  private drives=new Map<WarpShip,DriveVoice>()
  private imperial?:ImperialAudio
+ private odyssey?:OdysseyAudio
  private liner?:LinerVoice
  private previousLinerPilot?:PassagePilot
  private previousLinerHere?:string
@@ -237,6 +239,7 @@ export class Sound{
   osc.connect(gain).connect(this.master);osc.start(now);osc.stop(now+.06)
  }
  private fadeFlight(t:number){
+  this.odyssey?.stop()
   this.effects?.fade()
   this.air?.gain.setTargetAtTime(0,t,.035)
   this.fold?.gain.gain.setTargetAtTime(0,t,.035)
@@ -287,6 +290,10 @@ export class Sound{
   const t=ctx.currentTime
   const still=f.paused||!!f.s.destroyed
   if(release||recovery)this.latch(ctx,recovery)
+  if(this.enabled&&f.odyssey){
+   this.odyssey??=new OdysseyAudio(ctx,this.master)
+   this.odyssey.update(f,this.spatial)
+  }else this.odyssey?.stop()
   const view=this.effects&&this.field?this.field():undefined
   const passage=f.paused?0:(f.jump?.intensity||0)
   const contact=passage*Math.exp(-(((f.jump?.fraction||0)-.554)**2)*99)

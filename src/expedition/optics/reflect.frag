@@ -6,6 +6,7 @@ uniform vec3 up;
 uniform vec3 axisX,axisY,axisZ;
 uniform vec3 sun,partner,pole;
 uniform vec3 tint,air,emission;
+uniform vec2 jovian; // enclosing mantle / ignition, apparent radius seen from a moon
 uniform float angle,angular,visibility,haze,second,occlusion;
 uniform float earth,gas,mapped,disc,star;
 const float pi=3.14159265359;
@@ -33,7 +34,10 @@ void main(){
  // sharp highlights already come from the separate directional light.
  float starProfile=1.-smoothstep(.76*rs,rs+.028,sep);
  sky+=emission*visibility*(starProfile*6.+.08*exp(-sep*6.))*(1.-occlusion);
- if(second>0.)sky+=vec3(.94,.63,.36)*second*3.*exp(-sq(length(n-partner)*27.));
+ if(second>0.&&jovian.x==0.){
+  float offset=max(0.,length(n-partner)-jovian.y);
+  sky+=vec3(.94,.63,.36)*second*3.*exp(-sq(offset*27.));
+ }
  if(disc>.0){
   float t=dot(n,pole);
   float core=length(n+up);
@@ -55,10 +59,19 @@ void main(){
   }
   float key=max(0.,dot(normal,sun)),fill=max(0.,dot(normal,partner))*second;
   float edge=smoothstep(.35,1.,1.+dot(n,normal));
-  vec3 reflected=surface*(.036+1.6*key+.52*fill);
+  vec3 fillTint=jovian.y>0.?vec3(1.,.616,.287):vec3(1.);
+  vec3 reflected=surface*(.036+1.6*key+.52*fill*fillTint);
   reflected=mix(reflected,air*vec3(.77,.85,1.)*(.04+1.15*key),earth*.8*edge);
   reflected=mix(reflected,tint*(.16+.42*visibility),gas*haze);
   if(star>.5)reflected=emission*(3.+max(0.,-dot(n,normal))*2.);
+  if(jovian.x>0.){
+   // Match the native probe's transition without reflecting the old gas
+   // bands or a separate pinpoint source inside the new photosphere.
+   float heat=max(0.,jovian.x-1.);
+   vec3 tinting=mix(vec3(1.,.128,.036),vec3(1.,.616,.287),heat);
+   reflected=mix(reflected,vec3(.014,.009,.009),min(1.,jovian.x));
+   reflected=mix(reflected,tinting*(3.+max(0.,-dot(n,normal))*2.),heat*heat);
+  }
   sky=mix(sky,reflected,cover);
  }
  gl_FragColor=vec4(sky,1.);

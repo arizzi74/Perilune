@@ -25,6 +25,9 @@ uniform int tileBody;
 uniform vec3 eye;
 uniform mat3 moment;
 uniform vec3 light;
+#if WORLD == 1 || WORLD == 5
+uniform vec3 dawnLight,dawnColor;
+#endif
 uniform vec3 axisX;
 uniform vec3 axisY;
 uniform vec3 axisZ;
@@ -574,6 +577,13 @@ vec3 rock(vec3 dir,vec3 n,vec2 uv,float dist,float mu){
  if(body==5)a*=vec3(1.06,1.02,.98);
  if(body==6)a*=vec3(1.10,1.015,.945);
  vec3 col=a*(night+(1.14*sun*term)*vec3(1.04,1.,.96));
+ #if WORLD == 1
+ // Light from the transformed Jupiter enters independently of solar
+ // eclipses. The extended disc softens the terminator on the inner moons.
+ float facing=dot(n,dawnLight);
+ float day=smoothstep(-.13,.14,facing)*sqrt(sat(dot(materialN,dawnLight)*.94+.06));
+ col+=dawnColor*a*day;
+ #endif
  if(body==3){
    float hot=(1.-smoothstep(.034,.18,a.g))*smoothstep(.49,.68,terrain+rockNoise*.16);
    col+=vec3(1.,.215,.026)*hot;

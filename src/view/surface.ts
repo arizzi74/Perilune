@@ -1,3 +1,5 @@
+import {LunarLandmark} from '../odyssey/lunar'
+import {lunarAge} from '../odyssey/state'
 import * as T from 'three'
 import {Flight} from '../sim/flight'
 import {V,v,delta,cross,tangent,TAU,seeded,clamp,smooth} from '../sim/math'
@@ -39,6 +41,7 @@ function inertial(p:V,axes:Axes){
 const offMap=v(1e10,0,1e10)
 export class Surface{
  private readonly field=new Field()
+ readonly monolith=new LunarLandmark()
  private readonly weather=new SurfaceWeather()
  private readonly landscape:SurfaceScene
  private readonly prints=new Imprints(this)
@@ -149,7 +152,7 @@ export class Surface{
   this.oceanMat.shadowSide=T.BackSide
   registerTerrain(this.oceanMat,'ocean',{...this.uniform,...this.landscape.lights})
   this.ground.renderOrder=-5
-  this.group.add(this.ground,this.stones,this.spray,this.landscape.group,this.prints.group)
+  this.group.add(this.ground,this.stones,this.spray,this.landscape.group,this.prints.group,this.monolith.group)
   this.group.visible=false
  }
  private requested=false
@@ -159,13 +162,25 @@ export class Surface{
  private rural=false
  private city=false
  private filtering=1
- private preload(){
+ private loading?:Promise<void>
+ preload(){
+  if(this.loading)return this.loading
   this.requested=true
-  const loader=new T.TextureLoader()
-  for(const name of ['lunar','stone'] as const){
-   const t=loader.load(import.meta.env.BASE_URL+'maps/'+name+'.webp')
-   t.wrapS=t.wrapT=T.RepeatWrapping;this.uniform[name].value=t
+  // A sampler is already live while the WebP is decoding. Give it a flat
+  // normal and neutral albedo rather than drawing a black terrain patch.
+  const neutral=globalThis.document?.createElement('canvas')
+  if(neutral){
+   neutral.width=neutral.height=1
+   const ctx=neutral.getContext('2d')
+   if(ctx){ctx.fillStyle='#808057';ctx.fillRect(0,0,1,1)}
   }
+  const loader=new T.TextureLoader()
+  const load=(name:'lunar'|'stone')=>new Promise<void>(resolve=>{
+   const t:T.Texture=loader.load(import.meta.env.BASE_URL+'maps/'+name+'.webp',()=>resolve(),undefined,()=>resolve())
+   if(neutral&&!t.image){t.image=neutral;t.needsUpdate=true}
+   t.wrapS=t.wrapT=T.RepeatWrapping;this.uniform[name].value=t
+  })
+  return this.loading=Promise.all([load('lunar'),load('stone')]).then(()=>{})
  }
  private elevation(x:number,z:number){
   const r=B[this.body].r
@@ -350,6 +365,7 @@ export class Surface{
   if(!this.water&&level<=1&&site!=='city')this.addRocks(grid)
   else this.meshHeight=groundHeight(grid)
   this.landscape.rebuild(f,this,this.meshHeight!,small,this.uniform.stone.value)
+  this.monolith.rebuild(f,this,this.field,small)
  }
  private meshHeight?:ReturnType<typeof groundHeight>
  // Test the whole boom against the same triangles used to place the rocks.
@@ -479,6 +495,7 @@ export class Surface{
   const was=frame.away,oldX=p.x,oldZ=p.z
   if(!frame.recenter(p))return false
   this.scatter?.reset()
+  this.roamingField.clear()
   if(frame.away){
    const offset=this.uniform.patchOffset.value
    offset.set((offset.x+oldX-p.x)%32768,(offset.y+oldZ-p.z)%32768)
@@ -556,9 +573,11 @@ export class Surface{
    this.uniform.fade.value=1
    this.weather.update(d.id,true,d.water,f.clock,f.startCount)
    this.landscape.update(f,this)
+   this.monolith.update(f,this,lunarAge(f),this.roamingField)
    return
   }
   if(f.port?.onChart&&s.onGround){
+   this.monolith.group.visible=false
    // ImperialLanding draws the site and the actual terrain. Keep just
    // the EVA equipment and vehicle under the shared rotating frame.
    if(!this.survey?.matches(f.port,s.vehicle)){
@@ -628,6 +647,7 @@ export class Surface{
   this.uniform.tClock.value=f.clock*this.waveRate
   this.prints.update(f.clock,f.startCount,s.onGround&&!d.water,this.weather.rain,this.weather.storm,this.driver)
   this.landscape.update(f,this)
+  this.monolith.update(f,this,lunarAge(f))
   if(d.id==='miller'){
    const a=this.localAnchor
    this.uniform.tideField.value.w=millerWavePhase(a.x,a.y,a.z,e.time)

@@ -65,7 +65,7 @@ function screenshotCard({ name, number, title, size }) {
   const url = relativeUrl(name)
   const dimensions = size?.every(Boolean) ? ` width="${size[0]}" height="${size[1]}"` : ''
   return `    <li class="shot">
-      <a class="card" href="${url}"${title.startsWith('WebGPU Beyond · ') ? ' data-beyond' : ''}${fieldEntry(number) ? ' data-drives' : ''}${spacetimeEntry(number) ? ' data-spacetime' : ''}${heighlinerEntry(number) ? ' data-heighliners' : ''}${imperiumEntry(number) ? ' data-imperium' : ''}>
+      <a class="card" href="${url}"${title.startsWith('WebGPU Odyssey · ') ? ' data-odyssey' : ''}${title.startsWith('WebGPU Beyond · ') ? ' data-beyond' : ''}${fieldEntry(number) ? ' data-drives' : ''}${spacetimeEntry(number) ? ' data-spacetime' : ''}${heighlinerEntry(number) ? ' data-heighliners' : ''}${imperiumEntry(number) ? ' data-imperium' : ''}>
         <span class="frame"><img src="${url}" alt=""${dimensions} loading="lazy" decoding="async"></span>
         <span class="caption"><span class="number">${number}</span><span class="shot-title">${escapeHtml(title)}</span></span>
       </a>
@@ -85,13 +85,14 @@ ${resources.map(({ name, title, type }) => `          <li><a href="${relativeUrl
 function galleryPage(screenshots, resources) {
   const nativeShots = screenshots.filter(entry => /\bWebGPU\b/i.test(entry.title)).length
   const driveShots = screenshots.filter(entry => fieldEntry(entry.number)).length
+  const dawnShots = screenshots.filter(entry => entry.title.startsWith('WebGPU Odyssey · ')).length
   const beyondShots = screenshots.filter(entry => entry.title.startsWith('WebGPU Beyond · ')).length
   const spacetimeShots = screenshots.filter(entry => spacetimeEntry(entry.number)).length
   const heighlinerShots = screenshots.filter(entry => heighlinerEntry(entry.number)).length
   const imperiumShots = screenshots.filter(entry => imperiumEntry(entry.number)).length
   const films = resources.filter(entry => entry.type === 'MP4')
   const highlights = films.map(f => `<a href="${relativeUrl(f.name)}">Play ${escapeHtml(f.title)} · ${f.seconds} s</a>`).join('')
-  const filters = [['imperium', 'Worlds of Dune', imperiumShots], ['heighliners', 'Heighliners', heighlinerShots], ['spacetime', 'Spacetime', spacetimeShots], ['drives', 'Field drives', driveShots], ['beyond', 'Beyond', beyondShots], ['native', 'WebGPU', nativeShots]]
+  const filters = [['odyssey', 'A second sun', dawnShots], ['imperium', 'Worlds of Dune', imperiumShots], ['heighliners', 'Heighliners', heighlinerShots], ['spacetime', 'Spacetime', spacetimeShots], ['drives', 'Field drives', driveShots], ['beyond', 'Beyond', beyondShots], ['native', 'WebGPU', nativeShots]]
     .filter(([, , n]) => n)
     .map(([id, label, n]) => `<button hidden id="${id}" aria-pressed="false" aria-controls="screenshots">${label} · ${n} frames</button>`).join('')
   return `<!doctype html>
@@ -373,6 +374,7 @@ ${screenshots.map(screenshotCard).join('\n')}
     const beyond = document.querySelector('#beyond');
     const drives = document.querySelector('#drives');
     const spacetime = document.querySelector('#spacetime');
+    const odyssey = document.querySelector('#odyssey');
     const imperium = document.querySelector('#imperium');
     const heighliners = document.querySelector('#heighliners');
     const active = control => control?.getAttribute('aria-pressed') === 'true';
@@ -393,6 +395,7 @@ ${screenshots.map(screenshotCard).join('\n')}
           || (active(beyond) && !card.hasAttribute('data-beyond'))
           || (active(drives) && !card.hasAttribute('data-drives'))
           || (active(spacetime) && !card.hasAttribute('data-spacetime'))
+          || (active(odyssey) && !card.hasAttribute('data-odyssey'))
           || (active(imperium) && !card.hasAttribute('data-imperium'))
           || (active(heighliners) && !card.hasAttribute('data-heighliners'));
         if (outsideSubset) {
@@ -408,7 +411,7 @@ ${screenshots.map(screenshotCard).join('\n')}
     }
 
     if (cards.length) {
-      const subsets = [imperium, heighliners, spacetime, native, beyond, drives].filter(Boolean);
+      const subsets = [odyssey, imperium, heighliners, spacetime, native, beyond, drives].filter(Boolean);
       for (const control of subsets) {
         control.hidden = false;
         control.addEventListener('click', () => {
@@ -520,7 +523,7 @@ function generate(input, output) {
       const [, number, slug, extension] = screenshot
       const path = join(input, name)
       const size = extension.toLowerCase() === 'png' ? pngSize(path) : jpegSize(path)
-      screenshots.push({ name, number, title: titleFromSlug(slug ?? '').replace(/^WebGPU Beyond series /, 'WebGPU Beyond · ').replace(/Enterprise D\b/g, 'Enterprise-D') || `Screenshot ${number}`, size })
+      screenshots.push({ name, number, title: titleFromSlug(slug ?? '').replace(/^WebGPU (Beyond|Odyssey) series /, 'WebGPU $1 · ').replace(/Enterprise D\b/g, 'Enterprise-D') || `Screenshot ${number}`, size })
     } else if (telemetry) {
       resources.push({ name, title: titleFromSlug(telemetry[1]), type: 'CSV' })
     } else if (name === guideName) {
@@ -545,6 +548,10 @@ function generate(input, output) {
       resources.push({ name, title: 'Field drives', type: 'MP4', seconds: 14 })
     } else if (name === 'Perilune-Field-drives.en.vtt') {
       resources.push({ name, title: 'Field drives captions', type: 'VTT' })
+    } else if (name === 'Perilune-Second-Sun.mp4') {
+      resources.push({ name, title: 'A second sun', type: 'MP4', seconds: 96 })
+    } else if (name === 'Perilune-Second-Sun.en.vtt') {
+      resources.push({ name, title: 'A second sun captions', type: 'VTT' })
     } else if (name === 'Perilune-Spacetime.mp4') {
       resources.push({ name, title: 'Spacetime', type: 'MP4', seconds: 20 })
     } else if (name === 'Perilune-Spacetime.en.vtt') {

@@ -1,3 +1,4 @@
+import {validOdyssey} from '../odyssey/state'
 import {validDeep,deepName,deepPosition,isContact} from './deep/model'
 import {contactProgress,contactSweep,responseDelay,shipClearance} from './deep/encounter'
 import {v} from '../sim/math'
@@ -118,7 +119,8 @@ function surface(site:Checkpoint['site']){
 export function reviewCheckpoint(input:Checkpoint):FlightPreview|undefined{
  try{
   const {state:s,site}=input
-  if(!plain({state:s,site,mission:input.mission})||!fields(s,keyList+' ephemeris carrier docked scenario target began shipTime clockLag linerLinks linerTarget arrakisSite squall freight')||
+  if(!plain({state:s,site,mission:input.mission})||!fields(s,keyList+' ephemeris carrier docked scenario target began shipTime clockLag linerLinks linerTarget arrakisSite squall freight odyssey')||
+   s.odyssey!==undefined&&!validOdyssey(s.odyssey,s.ephemeris.time)||
    s.linerTarget!==undefined&&(!isPort(s.linerTarget)||s.linerTarget!==s.target)||
    s.freight!==undefined&&(!fields(s.freight,'at rising')||!liftValid(s.freight)||!s.body.onGround||s.body.primary!=='ix')||
    s.arrakisSite!==undefined&&!districts.some(place=>place.id===s.arrakisSite)||

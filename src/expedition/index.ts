@@ -22,6 +22,10 @@ import {StationOps} from './fleet'
 import {Score,cues} from './score'
 import {Tracker} from './missions/tracker'
 import {continuePassage,planFor} from './missions/plans'
+import {OdysseyPanel} from '../odyssey/panel'
+import {odysseyFor} from '../odyssey/catalog'
+import {stageEuropa} from '../odyssey/europa'
+import {stageMoon,stageSwarm} from '../odyssey/stage'
 import {journeyFor,stageJourney} from './journey'
 import {journeyList,filterJourneys} from './journey-list'
 import {binaryId} from './briefing'
@@ -31,6 +35,7 @@ import {tabs,home,crew,surfaces,lab,director,logbook,type Section} from './cards
 
 export class Expedition{
  readonly panel=document.createElement('dialog')
+ private readonly odyssey:OdysseyPanel
  readonly journal:Journal
  readonly gravity:GravityDesk
  readonly beyond:Beyond
@@ -54,6 +59,7 @@ export class Expedition{
  get exclusive(){return this.beyond?.shown||this.panel.open||this.studio.active||this.stations.opened||this.headset.active||this.headset.starting||this.gravity.active||this.assist.active||this.burns.active||this.launch.active}
  constructor(public controls:Controls){
   const c=controls,p=this.panel
+  this.odyssey=new OdysseyPanel(c)
   this.beyond=new Beyond(c)
   this.equipment=new Equipment(c,text=>{if(p.open)this.say(text);else c.hud.toast(text)},()=>{if(p.open&&this.tab==='director')this.paint(true)})
   this.gravity=new GravityDesk(c)
@@ -228,14 +234,22 @@ export class Expedition{
   c.displayedEnd=false;c.hud.update(true)
  }
  private flyJourney(id:string){
-  const j=journeyFor(id)
-  if(!j)return
+  const j=journeyFor(id),chapter=odysseyFor(id)
   const c=this.controls,{f,hud}=c,rig=hud.view.rig
-  this.restart(()=>stageJourney(f,j))
-  if(j.mode==='heighliner')rig.setLinerAngle(f,'forward')
+  if(chapter){
+   const links=f.liners.links
+   this.restart(()=>{
+    if(chapter.id==='europa-dawn')stageEuropa(f,f.s.vehicle)
+    else if(chapter.start<0)stageMoon(f,f.s.vehicle)
+    else stageSwarm(f,f.s.vehicle,chapter.start)
+    f.liners.links=links
+   })
+  }else if(j)this.restart(()=>stageJourney(f,j))
+  else return
+  if(j?.mode==='heighliner')rig.setLinerAngle(f,'forward')
   // The rig resets to chase on the first update of a new vehicle.
-  if(j.mode==='flyby'){rig.update(f,0);rig.change('orbit');rig.trackingApproach=true}
-  if(j.mode==='pilot')hud.toast('Level flight · Steer or choose Auto land')
+  if(j?.mode==='flyby'){rig.update(f,0);rig.change('orbit');rig.trackingApproach=true}
+  if(j?.mode==='pilot')hud.toast('Level flight · Steer or choose Auto land')
   c.release();this.updateMission()
   rig.update(f,0);c.heighliner.update(true);c.imperium.update(true);hud.update(true)
   document.getElementById('space')?.focus({preventScroll:true})
@@ -442,6 +456,7 @@ export class Expedition{
  }
  tick(dt:number){
   const c=this.controls,{f,computer,eva}=c
+  this.odyssey.update(this.exclusive||c.galaxy.shown||c.events.shown||c.spacetime.shown||c.imperium.shown||c.hud.view.hangar.open)
   if(this.launch.active){this.launch.frame(dt);return}
   computer.copilot?.tick()
   if(this.beyond.shown){this.beyond.frame(dt);this.score.tick(f,true,false,computer.active,document.hidden);return}
@@ -471,6 +486,7 @@ export class Expedition{
   const [a,opt]=key.split('/'),{f}=this.controls
   if(a==='expedition'){this.open(opt);return true}
   if(a==='journey'){this.flyJourney(opt);return true}
+  if(a==='odyssey'){this.odyssey.action(opt);return true}
   if(a==='mission'){this.open('missions',opt);return true}
   if(a==='spectra'){this.open('spectra',opt);return true}
   if(a==='burn'){

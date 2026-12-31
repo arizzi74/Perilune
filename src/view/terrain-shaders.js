@@ -334,6 +334,7 @@ const color=`
  if(grFade<.995&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>grFade)discard;
  vec3 highlights=vec3(0.);
  float facet=.0;
+ float iceRough=.42;
  if(type<1.5||type==10.||type==6.||type==11.){
   vec3 shell=texture2D(grStone,p/11.+vec2(.17,.61)).rgb;
   float large=surfaceSample(p*.23);
@@ -344,7 +345,36 @@ const color=`
   float bedding=vPlace.y*15.3+2.56*large+chip*1.31+shell.g;
   float band=sin(bedding)*(1.-smoothstep(.75,4.76,fwidth(bedding)));
   float bright=clamp(.24+shell.b*1.88+chip*.35,.43,1.71);
-  if(type==1.){
+  if(type==1.&&vTags.x>1.125){
+   // Europa. Use the actual face slope to accumulate opaque frost above
+   // clearer, blue pressure ice. All detail is fixed to the local crust.
+   float grain=surfaceSample(p*8.9+chip*.26);
+   float frost=smoothstep(.22,.91,.72*abs(vGrade)+.53*large+.42*chip+.26*grain-.32);
+   // Thin, dipping layers, disrupted where the plates have been sheared.
+   float plane=dot(vPlace,vec3(-.14,1.,.207));
+   float stratum=plane+.52*large+.19*chip+.026*grain;
+   vec2 cleave=vec2(dot(vPlace.xz,vec2(1.37,2.4))+grain,stratum*14.3);
+   vec2 dust=texture2D(grNoise,(cleave+.39*chip)/256.).rg;
+   float fine=stratum*41.7+2.3*chip;
+   float lines=sin(fine)*(1.-smoothstep(.74,4.2,fwidth(fine)));
+   float folds=sin(stratum*8.29+large*5.4+1.63*grain)*(1.-smoothstep(.06,.22,fwidth(stratum)));
+   // A narrow split and its pale broken lip follow the local stress.
+   // Filter both sides of the break before it becomes subpixel.
+   float slip=dot(vPlace,vec3(.69,.24,-.56))+.42*large+.15*chip+.031*grain;
+   float gap=fract(slip)-.5;
+   float aa=min(.33,fwidth(slip));
+   float reveal=smoothstep(.26,.64,.65*chip+.35*large)*(.034/(.034+aa));
+   float split=(1.-smoothstep(.003,.017+aa,abs(gap)))*reveal;
+   float lip=(1.-smoothstep(.004,.023+aa,abs(gap-.032)))*reveal;
+   vec3 tint=mix(vec3(.82,.92,1.),vec3(1.13,1.08,1.03),frost);
+   float grit=.52*(grain-.5)+.43*(dust.r-.5)+.29*(shell.b-.31)+.23*(chip-.5);
+   float flakes=smoothstep(.6,.9,dust.g)*(.29+.45*frost);
+   diffuseColor.rgb*=tint*max(.14,1.02+grit+flakes+.043*folds+.051*lines+.78*lip-.66*split);
+   float rim=1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.);
+   highlights=vec3(.019,.046,.069)*(.14+.65*grDay)*(.48+.48*large+rim*rim)*(1.-.73*frost);
+   iceRough=.265+.39*frost+.062*grain;
+   facet=.128+.141*frost;
+  }else if(type==1.){
    vec3 through=vec3(.037,.129,.19)*(.64+.55*large);
    diffuseColor.rgb*=mix(vec3(.51,.68,.84),vec3(1.),veins)*(.48+bright*.43+.079*band);
    highlights=through*(.29+grDay*.42)*(.55+.45*edge);
@@ -469,7 +499,7 @@ export function patchLandscapeShader(shader){
    .replace('#include <color_fragment>',color)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    if(type==1.)roughnessFactor=.42;
+    if(type==1.)roughnessFactor=iceRough;
     if(type==2.)roughnessFactor=.64;
     if(type==3.||type==5.||type==9.)roughnessFactor=.161;
    `)

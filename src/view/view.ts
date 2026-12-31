@@ -22,6 +22,7 @@ import {InspectionBay} from './hangar'
 import {Cabin} from './cabin'
 import {AtmospherePass} from './atmosphere-pass'
 import {Surface} from './surface'
+import {detailFrame} from '../odyssey/detail'
 import {GroundPlume} from './ground-plume'
 import {Buoyancy,splashAge} from './splashdown'
 import {surfaceLight} from './ground-profile'
@@ -324,6 +325,10 @@ export class View{
    return
   }
   this.plume.update(f)
+  if(!eva&&this.rig.odysseyDetail&&!this.cameraEffect){
+   const {yaw,pitch,zoom}=this.rig
+   this.rig.odysseyDetail=detailFrame(cam,f,this.ground,yaw,pitch,zoom,this.sky.reduceFlashes.matches)
+  }
   if(!eva&&fieldWeight===1&&!this.rig.first&&this.rig.mode!=='target')this.ground.clearCamera(cam)
   const noLens=!!eva||document.body.classList.contains('in-headset')
   const field=this.localField.update(f,dt,noLens||this.rig.mode==='target'||this.rig.mode==='weather')
@@ -424,7 +429,22 @@ export class View{
   this.ambient.groundColor.set(primary==='earth'?0x668ac5:primary==='io'?0xc69458:primary==='miller'?0x759cab:primary==='mann'?0xc8dced:primary==='edmunds'?0xc48554:0x958477)
   this.fill.position.copy(this.sky.sun).multiplyScalar(-22).addScaledVector(n,10)
   this.fill.intensity=.31+night*.32+.35*(1.-smooth(f.d.height,8,90))
-  if(area==='kepler'||area==='binary'||this.sky.second>0){
+  if(f.odyssey?.chapter==='jupiter'&&primary==='jupiter'&&!f.s.deep&&f.d.alt>4e5){
+   // Lift shadow detail on the unlit aft hull as the camera exposes for
+   // the darkening limb, then hand the edge light to the second sun.
+   const adaptation=smooth(f.time-f.odyssey.since,0,45)
+   const weight=smooth(f.d.alt,4e5,1.2e6)
+   this.ambient.intensity+=weight*(.4+.22*adaptation)
+   this.fill.intensity+=weight*(.24+.13*adaptation)
+  }
+  if(area==='sol'&&this.sky.second>0){
+   const t=smooth(this.sky.second,0,.33)
+   this.fill.position.lerp(this.sky.secondary.clone().multiplyScalar(44),t)
+   this.fill.color.lerp(this.sky.dawnTint,t)
+   this.fill.intensity+=this.sky.second
+   this.ambient.color.lerp(this.sky.dawnTint,Math.min(.53,this.sky.second*.14))
+   this.ambient.intensity+=this.sky.second*.13
+  }else if(area==='kepler'||area==='binary'||this.sky.second>0){
    this.fill.position.copy(this.sky.secondary).multiplyScalar(44)
    this.fill.intensity=this.sky.second
   }
@@ -517,13 +537,13 @@ export class View{
   const gate=nativeJump&&transit?this.fold!.aperture(transit):nativeTube?through!.gate:undefined
   const gallery=fall&&this.optics.ultraReady?this.ending?.layout(this.canvas,this.rig,this.quality,fall.age-fall.duration,undefined,this.budget):undefined
   const hunt=!eva&&f.port?.hunt?(this.hunt??=new HuntView(f.port,f.port.hunt,s.spec.gearHeight,low)):undefined
-  const renderer=this.renderer
   try{
    if(hunt){
     const fog=landscape?.scene.fog
     foreground=hunt.capture(this,cam,this.fleet.model(s.vehicle).group,low,fog instanceof T.FogExp2?fog:null)
    }
    if((!transit||gate)&&this.optics.render(f,this.sky,cam,this.scene,dt,this.quality,cloudy&&!transit,{aperture:gate,orbital:landscape??orbital,gallery,foreground}))return
+   const renderer=this.renderer
    if(orbital)this.scene.environmentIntensity*=1-.88*orbital.probe.weight
    if(through&&nativeTube){
     through.prepare(renderer,this.sky,this.quality,this.stars)
@@ -554,7 +574,7 @@ export class View{
   }finally{hunt?.release(this.fleet.group)}
   if(transition){
    this.ending??=new TesseractView(this.maps)
-   this.ending.draw(renderer,this.rig,this.quality,fall.age-fall.duration,undefined,this.budget)
+   this.ending.draw(this.renderer,this.rig,this.quality,fall.age-fall.duration,undefined,this.budget)
   }
   this.optics.display()
  }

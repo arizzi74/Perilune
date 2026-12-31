@@ -1,0 +1,78 @@
+.dawn-frame #hud :is(#controls,#sight,#pilot,#nose,#carrier-tools,#approach,#flight-program,#touch-thrust,#rolls,#stick){display:none}
+.dawn-frame #shading{
+ --caption-edge:calc(var(--foot) + 53px);
+ background:linear-gradient(180deg,#010610dc,#01061095 calc(var(--top) + var(--header)*.8),transparent max(16%,calc(var(--top) + var(--header) + 30px))),
+ linear-gradient(0deg,#02050beb,#02050bbf var(--caption-edge),transparent max(22%,calc(var(--caption-edge) + 68px)))
+}
+#odyssey{--signal:#ffcf91;position:absolute;bottom:var(--foot);left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 7px;text-shadow:0 2px 6px #000b}
+#odyssey[data-chapter=beacon]{top:calc(var(--top) + var(--header) + 10px);bottom:auto;justify-content:center}
+#viewport:has(#odyssey[data-chapter=beacon]) #toast{top:calc(var(--top) + var(--header) + 63px)}
+#odyssey[data-chapter=landing],#odyssey[data-chapter=listening],#odyssey[data-chapter=signal]{--signal:var(--ice)}
+.dawn-info{display:grid;gap:4px;line-height:1;flex:none}
+.dawn-info small{color:var(--signal);font:500 11px/1.2 var(--mono);letter-spacing:2px}
+.dawn-info strong{font:500 clamp(20px,2.4vw,36px)/1.12 Space,Inter,sans-serif;letter-spacing:-.7px}
+.dawn-buttons{display:flex;align-items:center;gap:9px}
+#odyssey button{height:44px;min-width:44px;padding:0 16px;border:1px solid #d5e6f448;border-radius:22px;font:550 13px/1.1 Inter,sans-serif;background:#06101bd6;color:#f6fafc;transition:background .22s}
+#odyssey :is(.dawn-eye,.dawn-music){width:44px;padding:0}
+#odyssey .dawn-music[aria-pressed=true]{color:var(--signal);border-color:var(--signal)}
+#odyssey .dawn-primary{background:var(--signal);border-color:transparent;color:#0b141f}
+#odyssey .dawn-primary:hover{background:#fff}
+#odyssey :is(.dawn-key,.dawn-eye,.dawn-music):hover{background:#18283d;border-color:#ddeaf488}
+.dawn-track{position:absolute;height:2px;bottom:-6px;background:#a0bdd438;left:0;right:0}
+.dawn-track i{display:block;background:var(--signal);height:100%;transform-origin:left center;transform:scaleX(var(--arc,0));box-shadow:0 0 9px #ffd6b139}
+@media(max-width:760px){
+ #odyssey{display:grid;gap:15px;justify-content:stretch}
+ .dawn-info{padding-right:104px}
+ .dawn-info small{font-size:10px;letter-spacing:1.75px}
+ .dawn-info strong{font-size:min(24px,6.65vw)}
+ #odyssey button{font-size:12px;padding:0 clamp(7px,2.55vw,15px);gap:5px}
+ .dawn-buttons{gap:7px;flex-wrap:wrap}
+ #odyssey :is(.dawn-eye,.dawn-music){position:absolute;top:0;right:0}
+ #odyssey .dawn-music{right:52px}
+ #odyssey[data-chapter=beacon]{top:calc(var(--top) + 154px);justify-content:center}
+ #viewport:has(#odyssey[data-chapter=beacon]) #toast{top:calc(var(--top) + 206px)}
+ .dawn-frame #shading{--caption-edge:calc(var(--foot) + 109px)}
+}
+@media(max-width:399px){
+ #odyssey button{font-size:12px;padding:0 10px}
+ #odyssey .dawn-key svg{display:none}
+}
+@media(max-width:349px){
+ #odyssey :is(.dawn-primary,.dawn-key){padding-inline:8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #odyssey{display:flex;gap:6px;justify-content:space-between;padding-bottom:1px}
+ .dawn-info{padding:0}
+ .dawn-info small{font-size:9px;letter-spacing:1px}
+ .dawn-info strong{font-size:18px}
+ #odyssey button{font-size:12px;padding:0 10px}
+ .dawn-buttons{gap:6px;flex-wrap:nowrap}
+ #odyssey :is(.dawn-eye,.dawn-music){position:static}
+ #odyssey .dawn-key svg{display:none}
+ #odyssey[data-chapter=beacon]{top:calc(var(--top) + var(--header) + 4px)}
+ #viewport:has(#odyssey[data-chapter=beacon]) #toast{top:calc(var(--top) + var(--header) + 56px)}
+ .dawn-frame #shading{--caption-edge:calc(var(--foot) + 46px)}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:680px){
+ #odyssey[data-chapter=beacon]{top:calc(var(--top) + 124px);justify-content:start}
+ #viewport:has(#odyssey[data-chapter=beacon]) #toast{top:calc(var(--top) + 49px)}
+ #odyssey :is(.dawn-primary,.dawn-key){padding-inline:7px}
+ #odyssey[data-chapter=signal] .dawn-primary svg{display:none}
+ .dawn-info small{letter-spacing:.7px}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:545px){
+ #odyssey{display:grid}
+ .dawn-info{display:flex;align-items:baseline;gap:12px}
+ .dawn-info strong{font-size:16px;line-height:1.3}
+ .dawn-frame #shading{--caption-edge:calc(var(--foot) + 72px)}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:425px){
+ #odyssey{gap:10px}
+ #odyssey :is(.dawn-eye,.dawn-music){position:absolute}
+ #odyssey[data-chapter=beacon]{top:calc(var(--top) + 118px)}
+ #odyssey[data-chapter=beacon] button{padding:0 6px;font-size:11px}
+ #odyssey[data-chapter=beacon] svg{display:none}
+ .dawn-info{display:grid;gap:4px;padding-right:104px}
+ .dawn-info strong{font-size:19px}
+ .dawn-frame #shading{--caption-edge:calc(var(--foot) + 95px)}
+}

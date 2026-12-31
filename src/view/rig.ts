@@ -12,6 +12,10 @@ import {Flight} from '../sim/flight'
 import {handoverCamera,tenderCamera} from './formation-camera'
 import {hullAttitude} from '../sim/ship'
 import {isDuneVehicle} from '../sim/vehicles'
+import {europaCamera} from '../odyssey/europa'
+import {jovianCamera} from '../odyssey/camera'
+import {lunarCamera} from '../odyssey/lunar-camera'
+import {lunarAge} from '../odyssey/state'
 import {huntCamera} from '../imperium/hunt-camera'
 import {imperialCamera,acquisitionCamera} from '../imperium/camera'
 import {isPort,linerFrame,shellRadius,toBore,passageTurn,type PortId} from '../sim/heighliner'
@@ -155,12 +159,14 @@ export class Rig{
  trackingDisk=false
  trackingApproach=false
  iceSky=false
+ odysseyDetail=false
  change(mode:CameraMode,trackDisk=false){
   this.linerAngle='forward'
   this.linerExterior=undefined
   this.orbitFrame=undefined
   if(mode!=='weather')this.polar=undefined
   this.iceSky=false
+  this.odysseyDetail=false
   this.portScope=false
   this.trackingCarrier=false
   this.trackingApproach=false
@@ -545,6 +551,11 @@ export class Rig{
    huntCamera(this.camera,f.port,!!this.reducedMotion?.matches,this.yaw,this.pitch,this.zoom)
    return
   }
+  if(this.mode==='chase'&&(
+   europaCamera(cam,f,!!this.reducedMotion?.matches,this.yaw,this.pitch,this.zoom)||
+   jovianCamera(cam,f,!!this.reducedMotion?.matches,this.yaw,this.pitch,this.zoom)||
+   f.odyssey?.guided!==false&&lunarCamera(cam,f,lunarAge(f),!!this.reducedMotion?.matches,this.yaw,this.pitch,this.zoom)
+  ))return
   if(imperialCamera(this,f,dt))return
   const rendezvous=f.guidance?.rendezvous
   const linedUp=rendezvous?.leg==='close'&&rendezvous.attitude&&s.q.angleTo(rendezvous.attitude)<.14

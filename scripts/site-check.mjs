@@ -44,6 +44,12 @@ try{
  assert.equal(count,4)
  assert.equal(await page.getByRole('link',{name:'Play Perilune',exact:true}).count(),2)
  for(const link of await page.getByRole('link',{name:'Play Perilune',exact:true}).all())assert.equal(await link.evaluate(el=>el.href),play)
+ const dawn=page.getByRole('region',{name:'A second sun.',exact:true})
+ for(const [name,id] of [['Play from the Moon','odyssey'],['The swarm','swarm'],['Ignition','nova']]){
+  const link=dawn.getByRole('link',{name,exact:true})
+  assert.equal(await link.count(),1,name)
+  assert.equal(await link.evaluate(el=>el.href),play+'?journey='+id)
+ }
  assert.deepEqual(media,[],'Loading the reduced-motion page should not fetch films')
  console.log(browser.browserType().name(),browser.version(),'Play links and reduced-motion startup passed')
  await page.evaluate(async()=>{

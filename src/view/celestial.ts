@@ -1,3 +1,6 @@
+import {ENCLOSURE,swarmAge} from '../odyssey/state'
+import {JovianSwarm} from '../odyssey/swarm'
+import {JovianNova,jovianIllumination} from '../odyssey/nova'
 import {Magnetosphere} from '../expedition/optics/aurora'
 import {PolarLight} from '../expedition/optics/polar-light'
 import type {PolarCamera} from '../expedition/optics/polar'
@@ -21,7 +24,7 @@ import {GroundTiles} from './tiles'
 import {Plumes} from './plumes'
 import {atmosphereRange,approachingLayer} from './atmosphere-range'
 import {Flight} from '../sim/flight'
-import {isGiant,B,Id,ids,radius,regionOf,exotic,systems,isCompact,luminous,isFrontier,frontierIds,LIGHT_YEAR} from '../sim/world'
+import {isGiant,B,Id,ids,radius,parentOf,regionOf,exotic,systems,isCompact,luminous,isFrontier,frontierIds,LIGHT_YEAR} from '../sim/world'
 import {MILLER_WAVE,millerWavePhase} from '../sim/terrain'
 import {diskLight,sunlight,emitterLight} from '../sim/eclipse'
 import {fluxRatio,planetShadows} from '../expedition/environment/stars'
@@ -66,6 +69,9 @@ export class Celestial{
  scene=new T.Scene()
  tiles=new GroundTiles()
  private aurora?:Magnetosphere
+ private nova?:JovianNova
+ private swarm?:JovianSwarm
+ dawnTint=new T.Color()
  polarLight?:PolarLight
  private air={earthLimb:u(new T.Vector4()),earthAxis:u(B.earth.pole)}
  ref=reference()
@@ -111,7 +117,7 @@ export class Celestial{
     defines:{ROCK_MESH:Number(shape),WORLD:imperial?6:charted?5:isFrontier(id)?4:id==='earth'?0:id==='kepler16b'?3:isGiant(id)?2:exotic(id)?3:1,VOLUME:0,RINGED:Number(ringExtent(id)>1)},
     vertexShader:shape?meshVert:screenVert,fragmentShader:imperial?imperialOrb:external?externalFrag:charted?chartedFrag:planetFrag,
     side:shape?T.DoubleSide:T.FrontSide,depthWrite:shape,depthTest:shape,transparent:true,forceSinglePass:true,
-    uniforms:{...this.ref,...imperial?.orbital,dustFlash:u(0),satelliteA:u(new T.Vector4()),satelliteB:u(new T.Vector4()),basins:maps.values.basins,cartography:u(newMaps.has(id)),venusClouds:maps.values.venusclouds,climate:u(cls),geology:u(params),coastParams:u(coast),foregroundA:u(new T.Vector4()),foregroundB:u(new T.Vector4()),body:u(i),giantType:u(giantType(id)),giantScale:u(giantScale(id)),airTemperature:u(0),droplets:maps.droplets,rayOffsets:maps.offsets,albedo:maps.values[id]||maps.values.moon,secondLight:u(v()),suns:u(new T.Vector2()),weather:maps.values.clouds,ocean:maps.values.ocean,heightTex:maps.values.relief,solarDepth:maps.solar,
+    uniforms:{...this.ref,...imperial?.orbital,dustFlash:u(0),satelliteA:u(new T.Vector4()),satelliteB:u(new T.Vector4()),basins:maps.values.basins,cartography:u(newMaps.has(id)),venusClouds:maps.values.venusclouds,climate:u(cls),geology:u(params),coastParams:u(coast),foregroundA:u(new T.Vector4()),foregroundB:u(new T.Vector4()),body:u(i),giantType:u(giantType(id)),giantScale:u(giantScale(id)),airTemperature:u(0),droplets:maps.droplets,rayOffsets:maps.offsets,albedo:maps.values[id]||maps.values.moon,secondLight:u(v()),dawnLight:u(v()),dawnColor:u(new T.Color(0)),suns:u(new T.Vector2()),weather:maps.values.clouds,ocean:maps.values.ocean,heightTex:maps.values.relief,solarDepth:maps.solar,
      ...ringUniforms(id),localTile:this.tiles.map,tileOrigin:this.tiles.origin,tileWeight:this.tiles.scale,tileBody:this.tiles.body,randomMap:u(maps.noise),eye:u(v()),axisX:u(v()),axisY:u(v()),axisZ:u(v()),light:u(v()),storm:u(0),
      uClip:u(new T.Vector4(0,0,1,1)),moment:u(new T.Matrix3()),radius:u(b.r),flatten:u(b.r/b.b),c:u(0),altitude:u(0),
      mwStorm:u(new T.Vector4(0,0,0,0)),launchWeather:u(0),launchSite:u(v()),
@@ -179,6 +185,8 @@ export class Celestial{
   if(shiftX||shiftY)cfg.uLook.value.addScaledVector(cfg.uRight.value,shiftX/projection[0]).addScaledVector(cfg.uUp.value,shiftY*sq)
   cfg.time.value=f.clock
   this.approaching=undefined
+  this.nova?.hide()
+  this.swarm?.hide()
   const deep=deepView(f)
   if(deep){
    this.deep??=new DeepSky(this.scene,cfg,this.maps.noise,screen)
@@ -194,6 +202,7 @@ export class Celestial{
    return
   }
   const reg=regionOf(f.d.id),remote=reg!=='sol'
+  const odyssey=!remote&&!observation?swarmAge(f):-1,nova=odyssey-ENCLOSURE
   this.syncGenerated(reg)
   if(!preview){
    this.weather.update(f,observation?weatherSpeed:this.weatherRate)
@@ -263,6 +272,13 @@ export class Celestial{
    }
    this.visibility=occultation(this.sun,source as Id)
    if(this.second)this.second*=occultation(this.secondary,companion??(reg==='kepler'?'k16dwarf':'cygnus'))
+  }
+  if(nova>=0){
+   this.secondary.copy(f.e.get('jupiter').p).sub(ship)
+   const {strength,color}=jovianIllumination(nova,this.secondary.length(),this.reduceFlashes.matches)
+   this.secondary.normalize()
+   this.second=strength*emitterLight(f.e,ship,'jupiter')
+   this.dawnTint.set(color)
   }
   this.storm=!preview&&!observation&&isGiant(f.d.id)&&this.lightning&&!this.reduceFlashes.matches?stormLight(f.clock,f.d.air.pressure):0
   const sky=this.sky.material.uniforms
@@ -378,6 +394,15 @@ export class Celestial{
    un.detail.value=!low&&angular>.26
    const l=f.e.sunDir(id)
    rotation(l,un.light.value)
+   if(m.material.defines.WORLD===1||m.material.defines.WORLD===5){
+    un.dawnColor.value.setRGB(0,0,0)
+    if(nova>=0&&parentOf(id)==='jupiter'){
+     const ray=delta(f.e.get('jupiter').p,f.e.get(id).p)
+     const {strength,color}=jovianIllumination(nova,ray.length(),this.reduceFlashes.matches)
+     rotation(ray.normalize(),un.dawnLight.value)
+     un.dawnColor.value.set(color).multiplyScalar(.69*strength)
+    }
+   }
    if(remote){
     un.suns.value.set(1,.17)
     if(reg==='kepler'){
@@ -426,6 +451,21 @@ export class Celestial{
    un.artificial.value=!observation&&f.d.height<100&&f.s.primary===id?1:0
    m.visible=true
    m.renderOrder=-dist/1e9
+  }
+  if(odyssey>=0){
+   const giant=this.planets.get('jupiter')
+   if(giant?.visible){
+    if(nova>=5)giant.visible=false
+    else{
+     this.swarm??=new JovianSwarm(this.scene,giant)
+     this.swarm.update(odyssey/ENCLOSURE,low,this.reduceFlashes.matches,Math.max(0,nova))
+    }
+   }
+   // Compile while the shell is closing. At age zero this pass is clear.
+   if(nova>=-5){
+    this.nova??=new JovianNova(this.scene,this.ref,this.maps.noise)
+    this.nova.update(delta(eye,f.e.get('jupiter').p),f.e.axes('jupiter'),Math.max(0,nova),low,this.reduceFlashes.matches)
+   }
   }
   const orb=this.planets.get('earth')
   if(orb?.visible&&!observation&&!remote&&orb.material.uniforms.eye.value.lengthSq()<42){

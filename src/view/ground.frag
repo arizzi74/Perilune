@@ -99,10 +99,27 @@ float molten(vec2 p){return 0.;}
 vec3 grains(vec2 p){
  // Rotated non-commensurate patches break up the repeating rock mosaic.
  vec2 s=texture2D(rocks,p/1493.).rg-.5;
+ // On the Moon the grazing Sun can pick out even a faint repetition
+ // of the fine normal map. Vary the sampling coordinates over a much
+ // larger area and hand off to broad, irregular relief at long range.
+ vec4 ridges=vec4(.5);
+ vec4 slope=vec4(.5);
+ if(planet==1.){
+  ridges=textureLod(rocks,(p*.0161+vec2(.7,12.4))/256.,0.);
+  slope=textureLod(rocks,(mat2(.81,.59,-.59,.81)*p*.037+ridges.gb*1.35)/256.,0.);
+  p+=6.3*(ridges.xy-.5)+3.6*(slope.ba-.5);
+ }
  vec3 a=texture2D(stone,(p+s*1.26)/15.).rgb;
  vec3 b=texture2D(lunar,mat2(.746,-.666,.666,.746)*p/31.33+vec2(.36,.6)).rgb;
  vec3 c=texture2D(stone,mat2(.46,.888,-.888,.46)*p/19.73+vec2(.11,.3)).rgb;
- return mix(mix(a,c,.51+.42*s.x),b,planet==1.?.43:.19);
+ vec3 fine=mix(mix(a,c,.51+.42*s.x),b,planet==1.?.43:.19);
+ if(planet==1.){
+  float remote=smoothstep(95.,485.,length(vTerrainWorld-cameraPosition));
+  vec2 facet=.5+.103*(ridges.yz-.5)+.058*(slope.zw-.5);
+  float regolith=.338+.108*(ridges.a-.5)+.036*(slope.r-.5);
+  fine=mix(fine,vec3(facet,regolith),remote);
+ }
+ return fine;
 }
 // Antialias parcel, boulevard and highway lights as their spacing falls
 // below a pixel. Brightness is integrated across the pixel footprint.

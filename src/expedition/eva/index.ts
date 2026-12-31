@@ -1,3 +1,6 @@
+import {lunarAge} from '../../odyssey/state'
+import {lunarFocusOffset} from '../../odyssey/lunar-site'
+import {transmit,atMonolith} from '../../odyssey/contact'
 import type * as T from 'three'
 import {setRatePreservingPause} from '../fleet/time'
 import type {Hud} from '../../ui/hud'
@@ -282,6 +285,13 @@ export class Eva{
   const d=damage(this.f)[0]
   this.f.note('EVA started · '+this.f.d.b.name+(this.surface?' surface':' orbit'))
   this.goal=s.rescue?'rescue':d?.system??'home'
+  if(this.surface&&!d&&!s.rescue&&atMonolith(this.f)&&this.landmarks.some(s=>s.id==='monolith')){
+   this.goal='monolith'
+   if(!this.damped?.matches)this.focus()
+   this.notify('Lunar monolith · Approach and survey to send a pulse')
+   this.uiDelay=0
+   return
+  }
   this.notify(s.rescue?'Safety line secured · Approach the rescue hatch':d?'Service required · '+this.gear!.station(d.system)!.label:
    this.surface?this.f.port?.canHunt?'Sandworms · Pause between steps to stay quiet':
     this.ground.survey?.underground?'Vernii · Choose the viewfinder in Destinations':
@@ -370,7 +380,10 @@ export class Eva{
    this.seen.add(dest.id)
    this.f.note('Surveyed '+dest.label,'good')
    const pad=this.surface?this.ground.survey:undefined
-   if(pad?.underground&&dest.id==='lookout'){
+   if(dest.id==='monolith'&&transmit(this.f,true)){
+    if(!this.damped?.matches)this.yawTo=dest.point.clone().sub(this.suit.p).add(lunarFocusOffset())
+    this.notify('Signal received · Return to the flight deck to follow it to Jupiter',7)
+   }else if(pad?.underground&&dest.id==='lookout'){
     // Sight the machine works once. Preserve free head movement and
     // keep the view steady for pilots who prefer reduced motion.
     if(!this.damped?.matches)this.yawTo=v(42,88,-936).sub(this.suit.p)
@@ -652,6 +665,8 @@ export class Eva{
   const ui=this.ui!
   if(!this.outside||ui.hidden||this.transport?.active&&!this.transport.crewed||
      this.thumper==='watch'&&this.look.direction.z>.84){ui.marker();return}
+  const signal=lunarAge(this.f)
+  if(this.surface&&this.goal==='home'&&!this.guided&&signal>=0&&signal<16){ui.marker();return}
   const dest=this.destination(),cam=this.hud.view.rig.camera
   const frame=this.ground.group
   const delta=this.transport?.crewed?
@@ -668,7 +683,7 @@ export class Eva{
   const ratio=Math.max(Math.abs(x)/extentX,Math.abs(y)/extentY)
   const edge=ratio>1||delta.z>0
   if(edge){x/=Math.max(.001,ratio);y/=Math.max(.001,ratio)}
-  ui.marker(dest.label+' · '+dist(len),.5+x,.5+y,edge)
+  ui.marker((narrow&&dest.id==='monolith'?'Monolith':dest.label)+' · '+dist(len),.5+x,.5+y,edge)
  }
  camera(cam:T.PerspectiveCamera){
   const {f,look,walk,suit}=this

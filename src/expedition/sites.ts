@@ -1,9 +1,10 @@
+import {LUNAR_SITE} from '../odyssey/lunar-site'
 import {ensureGalaxyBody} from './galaxy/install'
 import {B,radius,Id,canLand,availableDestination,Ephemeris} from '../sim/world'
 import {isGalaxyPlanet} from './galaxy/ids'
 import {systemAt} from './galaxy/model'
 import {SYSTEM_COUNT} from './galaxy/spatial'
-import {RAD,TAU,orient,cross,tangent} from '../sim/math'
+import {Q,RAD,TAU,orient,cross,tangent} from '../sim/math'
 import {instruments} from '../sim/telemetry'
 import type {Flight} from '../sim/flight'
 import {canLandVehicle,type VehicleId} from '../sim/vehicles'
@@ -19,6 +20,7 @@ export const sites=[
  {id:'mare',world:'titan',label:'Titan at sea',lat:-70.893,lon:-60.815,detail:'A floating base on liquid hydrocarbons'},
  {id:'earth',world:'earth',label:'Tuscan foothills',lat:44,lon:11,detail:'Return to a green Earth'},
  {id:'ocean',world:'earth',label:'Open ocean',lat:12,lon:64,detail:'Splashdown in the Arabian Sea'},
+ {id:'monolith',world:'moon',label:'Lunar monolith',lat:LUNAR_SITE.lat,lon:LUNAR_SITE.lon,detail:'A black monument in the polar highlands'},
  {id:'moon',world:'moon',label:'Eastern limb',lat:-41.111,lon:78.969,detail:'Earth above the lunar horizon'},
  {id:'venus',world:'venus',label:'The furnace',lat:18.333,lon:35.55,detail:'An instrumented landing under the clouds'},
  {id:'alps',world:'earth',label:'Mont Blanc massif',lat:45.865,lon:6.883,detail:'A modeled Alpine cirque of granite and snow'},
@@ -83,6 +85,8 @@ export function placeSurface(f:Flight,id:Id,lat:number,lon:number,vehicle:Vehicl
  s.p.setLength(base+d.ground+d.contact)
  s.u.copy(cross(b.pole,s.p)).multiplyScalar(b.spin).addScaledVector(n,d.surfaceRate)
  s.q.copy(orient(n,d.east.clone().negate()))
+ if(id==='moon'&&lat===LUNAR_SITE.lat&&lon===LUNAR_SITE.lon&&vehicle==='pl01')
+  s.q.premultiply(new Q().setFromAxisAngle(n,2.38))
  s.gearDown=!d.water;s.gear=+s.gearDown
  s.omega.setScalar(0);s.onGround=true;s.control='hold'
  s.shieldOpen=false;s.shield=0;s.throttle=0;s.burn=0

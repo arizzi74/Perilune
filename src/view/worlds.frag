@@ -169,6 +169,8 @@ vec3 groundColor(vec3 p,vec3 n,vec3 view,float mu,float lightFraction,vec2 uv,fl
  float moonlight=.61*sqrt(shade)+.46*shade/max(.19,visible+shade);
  float contrast=(.045+.955*absorb*moonlight*lightFraction);
  vec3 lit=max(vec3(0.),color)*(lamp*contrast+vec3(.008,.015,.029));
+ float dawn=smoothstep(-.13,.14,dot(n,dawnLight))*sqrt(sat(dot(normal,dawnLight)*.94+.06));
+ lit+=max(vec3(0.),color)*dawnColor*dawn;
  return lit+emission+glint*lightFraction+artificial*.042*color;
 }
 vec3 windsAndHaze(vec3 rd,vec3 p,vec3 n,vec2 uv,float distanceToGround,float mu,float lightFraction){

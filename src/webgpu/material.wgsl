@@ -652,6 +652,7 @@ fn probe(ray: vec3f,roughness: f32) -> vec3f {
  let height=dot(ray,up);
  let angle=max(.008,scene.probeSun.w);
  let eclipse=scene.probeState.x;
+ let jovian=scene.probeState.zw;
  let sun=scene.probeSun.xyz;
  let radius=scene.probePlanet.w;
  let rim=sqrt(max(0.,1.-radius*radius));
@@ -676,6 +677,15 @@ fn probe(ray: vec3f,roughness: f32) -> vec3f {
   }else if(scene.probeGround.w==3.) {
    ground=scene.probeGround.xyz*(3.+2.*max(0.,-dot(ray,planetN)));
   }
+  if(jovian.x>0.) {
+   let heat=max(0.,jovian.x-1.);
+   let tinting=mix(vec3f(1.,.128,.036),vec3f(1.,.616,.287),heat);
+   ground=mix(ground,vec3f(.014,.009,.009),min(1.,jovian.x));
+   ground=mix(ground,tinting*(3.+max(0.,-dot(ray,planetN))*2.),heat*heat);
+  }else if(jovian.y>0.) {
+   let fill=max(0.,dot(planetN,scene.probeBinary.xyz))*scene.probeBinary.w;
+   ground+=scene.probeGround.xyz*vec3f(1.,.616,.287)*(.52*fill);
+  }
   radiance=mix(radiance,ground,coverage);
  }
  // Convolve compact sources with the reflection lobe at the current roughness.
@@ -687,10 +697,11 @@ fn probe(ray: vec3f,roughness: f32) -> vec3f {
  let peak=max(key.r,max(key.g,key.b));
  let sunTint=mix(vec3f(1.,.91,.79),key/max(.001,peak),.7*smoothstep(.015,.2,peak));
  radiance+=sunTint*eclipse*(intensity*disk+.075*exp(-separation*5.));
- if(scene.probeBinary.w>0.) {
+ if(scene.probeBinary.w>0.&&jovian.x==0.) {
   let spread=.041+blur*.47;
-  let separation2=length(ray-scene.probeBinary.xyz)/spread;
-  radiance+=vec3f(.87,.64,.44)*exp(-separation2*separation2)*scene.probeBinary.w*(.11+.045/spread);
+  let separation2=max(0.,length(ray-scene.probeBinary.xyz)-jovian.y)/spread;
+  let visible=select(1.,1.-coverage,jovian.y>0.);
+  radiance+=vec3f(.87,.64,.44)*exp(-separation2*separation2)*scene.probeBinary.w*(.11+.045/spread)*visible;
  }
  if(scene.vaultAxis.w>0.){
   radiance=mix(radiance,vaultLight(ray,roughness),scene.vaultAxis.w);

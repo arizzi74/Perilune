@@ -1,3 +1,4 @@
+import {validOdyssey,type Odyssey} from '../odyssey/state'
 import {jovianParkingKm,lunarParking,approachParking,networkPort,lunarRoute,parkAtJupiter,routeConstraint,viaEarth,viaJupiter} from './propulsion'
 import {Tender} from './tender'
 import {WarpCruise,warpConstraint,warpLevel} from './warp-pilot'
@@ -157,6 +158,7 @@ export class Flight{
  clockLag=0
  private began=0
  startCount=0
+ odyssey?:Odyssey
  surfaceStart=false
  surfacePoint?:{id:Id,lat:number,lon:number,epoch?:number}
  record=new EntryRecord()
@@ -174,12 +176,13 @@ export class Flight{
   const port=this.port
   const squall=port?.landed&&port.lighting==='storm'?
    {at:port.stormClock,origin:nearestDistrict(port.id,port.stormX).id}:undefined
-  return {ephemeris:this.e.snapshot(),...pack(this.s),...(port?.lift?{freight:port.lift.save()}:{}),...(squall?{squall}:{}),...(this.arrakisSite!=='shield'?{arrakisSite:this.arrakisSite}:{}),linerLinks:{...this.liners.links},...(this.gateTarget?{linerTarget:this.gateTarget}:{}),carrier:this.carrier&&pack(this.carrier),
+  return {ephemeris:this.e.snapshot(),...(this.odyssey?{odyssey:{...this.odyssey}}:{}),...pack(this.s),...(port?.lift?{freight:port.lift.save()}:{}),...(squall?{squall}:{}),...(this.arrakisSite!=='shield'?{arrakisSite:this.arrakisSite}:{}),linerLinks:{...this.liners.links},...(this.gateTarget?{linerTarget:this.gateTarget}:{}),carrier:this.carrier&&pack(this.carrier),
    docked:this.docked&&pack(this.docked),scenario:this.scenario,target:this.target,began:this.began,shipTime:this.shipTime,clockLag:this.clockLag}
  }
  // Restore only the simulation state. UI callbacks and the live flight
  // identity must survive, and a restored coast starts paused.
  resumeSnapshot(state:Snapshot){
+  if(state.odyssey!==undefined&&!validOdyssey(state.odyssey,state.ephemeris.time))return false
   if(state.linerTarget!==undefined&&(!isPort(state.linerTarget)||state.linerTarget!==state.target))return false
   if(state.linerLinks!==undefined&&!readLinks(state.linerLinks))return false
   if(state.body.onGround&&vacuumHull(state.body.vehicle))return false
@@ -196,6 +199,7 @@ export class Flight{
   this.e=next.e;this.s=next.s;this.d=next.d;this.target=next.target;this.scenario=next.scenario;this.began=next.began;this.liners=next.liners
   this.carrier=next.carrier;this.docked=next.docked
   this.shipTime=next.shipTime;this.clockLag=next.clockLag
+  this.odyssey=next.odyssey
   this.arrakisSite=next.arrakisSite
   this.reference.copy(this.d.n);this.paused=true;this.s.throttle=0
   this.s.fieldSpeed=0;this.s.burn=0;this.fieldDistance=0
@@ -211,6 +215,7 @@ export class Flight{
   const f=new Flight()
   f.forecasting=true
   f.e.restore(state.ephemeris)
+  if(validOdyssey(state.odyssey,f.time))f.odyssey={...state.odyssey}
   f.liners.links=readLinks(state.linerLinks)??f.liners.links
   if(isPort(state.linerTarget)&&state.linerTarget===state.target)f.liners.target=f.liners.beacon=state.linerTarget
   f.s=unpack(state)
@@ -281,6 +286,7 @@ export class Flight{
   return text
  }
  reset(scenario:Scenario='earth',vehicle:VehicleId=this.s.vehicle,epoch=0){
+  this.odyssey=undefined
   this.port=undefined;this.sandStart=undefined
   this.arrakisSite='shield'
   this.liners=new Liners()
@@ -333,7 +339,11 @@ export class Flight{
    const n=tangent(e.sunDir('jupiter'),b.pole).applyAxisAngle(b.pole,.54)
    s.place('jupiter',n.clone().multiplyScalar(r),cross(b.pole,n).multiplyScalar(circular(b,r)))
   }else if(scenario!=='earth-entry'&&scenario!=='jupiter-entry'){
-   const a=slot(id,parkingAltitude(id,s.vehicle),e,0);s.place(id,a.p,a.u,a.q)
+   if(epoch>0&&Number.isFinite(epoch)){
+    this.began=epoch
+    e.at(epoch)
+   }
+   const a=slot(id,parkingAltitude(id,s.vehicle),e,this.began);s.place(id,a.p,a.u,a.q)
    const parent=parentOf(id)
    this.target=parent==='sun'?id:parent
   }else {
@@ -353,13 +363,16 @@ export class Flight{
     s.q.copy(orient(belly.dir,belly.up))
    }else{s.shield=1;s.shieldOpen=true}
   }
-  this.d=instruments(s,e)
-  this.reference.copy(this.d.n)
+  this.rebaseOrbit()
   if(probe||scenario.endsWith('entry'))this.navigate('entry',id)
   if(s.offloaded)this.note('Starship entry · 75 t landing propellant aboard')
   if(selected!==vehicle)this.note(probe||scenario.endsWith('entry')?
    vehicles[vehicle].name+' cannot fly this entry preset. Started in the PL-01.':
    'This orbit is too close for '+vehicles[vehicle].name+'. Started in the PL-01.')
+ }
+ rebaseOrbit(){
+  this.d=instruments(this.s,this.e)
+  this.reference.copy(this.d.n)
  }
  private get linerUnavailable(){
   const {s}=this

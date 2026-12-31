@@ -7,6 +7,7 @@ import {tankFrost} from './ascent-binding'
 import {deepView,galaxies,isContact} from '../expedition/deep/model'
 import {contactAxis,contactFar,contactRadius} from '../expedition/deep/contact-geometry'
 import {cloudLightMaterial,cloudRadiance} from '../expedition/optics/cloud-light'
+import {jovianProbe} from '../odyssey/nova-model'
 
 const directionalSlots=4
 const hemisphereSlots=2
@@ -136,7 +137,7 @@ export function packSceneUniforms(out:Float32Array,scene:T.Scene,camera:T.Camera
  const {flight,sky}=lighting
  if(sky){
   packVector(out,48,sky.sun,sky.sunSize)
-  packVector(out,64,sky.secondary,sky.second)
+  if(sky.second>0)packVector(out,64,sky.secondary,sky.second)
   out[68]=sky.visibility
  }else{
   packVector(out,48,direction.set(.4,.8,.42).normalize(),.03)
@@ -155,6 +156,9 @@ export function packSceneUniforms(out:Float32Array,scene:T.Scene,camera:T.Camera
   const hullHeat=cloudRadiance(flight,sky?.storm??0,cloudColor)
   packColor(out,sceneLightLayout.cloud,cloudColor,hullHeat)
   out[69]=1
+  const jovian=jovianProbe(flight)
+  out[70]=jovian.phase
+  out[71]=jovian.radius
   if(flight.s.deep)packDeepLight(out,flight)
  }
  const vault=lighting.vault
