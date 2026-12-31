@@ -551,8 +551,12 @@ function generate(input, output) {
       resources.push({ name, title: 'Spacetime captions', type: 'VTT' })
     } else if (name === 'Perilune-Wormsign.mp4') {
       resources.push({ name, title: 'Wormsign', type: 'MP4', seconds: 31 })
+    } else if (name === 'Perilune-Wormsign.en.vtt') {
+      resources.push({ name, title: 'Wormsign captions', type: 'VTT' })
     } else if (name === 'Perilune-Open-Flight.mp4') {
-      resources.push({ name, title: 'Open flight', type: 'MP4', seconds: 13 })
+      resources.push({ name, title: 'Open Flight', type: 'MP4', seconds: 13.5 })
+    } else if (name === 'Perilune-Open-Flight.en.vtt') {
+      resources.push({ name, title: 'Open Flight captions', type: 'VTT' })
     } else if (name === 'Perilune-Kite.mp4') {
       resources.push({ name, title: 'Kite liftoff', type: 'MP4', seconds: 6 })
     } else if (name === 'Perilune-Imperium.mp4') {

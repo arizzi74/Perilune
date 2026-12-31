@@ -1,5 +1,9 @@
 # Perilune
 
+**[Play Perilune](https://arizzi74.github.io/perilune/play/)** · [Explore flights, films and screenshots](https://arizzi74.github.io/perilune/) · [Pilot guide](https://arizzi74.github.io/perilune/play/pilot-guide.pdf)
+
+[![Asterion and the PL-01 in orbit above Earth, captured in Perilune](site/images/perilune.jpg)](https://arizzi74.github.io/perilune/)
+
 [Fly Perilune](https://iaiabox.modo2.org/space/) on desktop or mobile with WebGPU or WebGL 2. Explore freely, fly guided missions or take over a cinematic journey. Physics, rendering, autopilot, local text commands and saves run in the browser. The entire game deploys as static files. Optional AI features use a pilot’s own OpenAI key.
 
 **Install** from **Settings → Install Perilune**. On iPhone or iPad, use Share → Add to Home Screen in Safari. Once Settings shows **Offline start ready**, the app can start in Earth orbit offline. New scenery, streaming detail, films and AI may require a connection. Close all game windows to finish a pending update.
@@ -14,7 +18,7 @@ Try [Asterion](https://iaiabox.modo2.org/space/?vehicle=asterion&renderer=webgpu
 
 Open [Expedition](https://iaiabox.modo2.org/space?expedition=home) with the compass in the flight toolbar or press **1**. For a first flight, try [Earthrise](https://iaiabox.modo2.org/space?mission=moonshot). This guided return trip to the Moon uses the main engine, the heat shield and both stages of the parachute. The [illustrated pilot guide](https://iaiabox.modo2.org/space/pilot-guide.pdf) includes walkthroughs and direct flight links.
 
-[Fly Aurora to Andromeda](https://iaiabox.modo2.org/space/?vehicle=aurora&beyond=andromeda) or [watch **Beyond**](https://iaiabox.modo2.org/space/tour.html?lesson=beyond). This 42-second WebGPU film has eight playable chapters, including a view of Whirlpool from the bridge, first contact with the Choir and an orbit above Pelagos. The film uses the original *Beyond* score. Its chapters link to the simulator, where music is opt-in.
+[Fly Aurora above Andromeda](https://iaiabox.modo2.org/space/?vehicle=aurora&deep=andromeda) or [watch **Beyond**](https://iaiabox.modo2.org/space/tour.html?lesson=beyond). This 42-second WebGPU film has eight playable chapters, including a view of Whirlpool from the bridge, first contact with the Choir and an orbit above Pelagos. The film uses the original *Beyond* score. Its chapters link to the simulator, where music is opt-in.
 
 Watch [Passage](https://iaiabox.modo2.org/space/tour.html?lesson=webgpu), an 18-second preview captured with the native WebGPU renderer. Choose a chapter to fly an [Earth entry](https://iaiabox.modo2.org/space/?practice=plasma), follow [Jupiter’s Great Red Spot](https://iaiabox.modo2.org/space/?start=jupiter&weather=1), review a [Saturn ring pass](https://iaiabox.modo2.org/space/?rings=1) or plan a [jump to Cygnus X-1](https://iaiabox.modo2.org/space/?start=earth&plan=cygnus). The film runs at 24 frames per second. It was captured one frame at a time, so playback speed says nothing about your device’s frame rate. The Jupiter chapter advances weather at 43,200× while the flight clock runs normally.
 
@@ -558,13 +562,53 @@ Run `npm start` after building to serve a local preview. The deployed applicatio
 
 ## Static hosting and GitHub Pages
 
-Build the relocatable package with `npm run build:pages`. Publish **only the contents of `dist/`**, including the service worker and the manifest. The public landing page lives at [arizzi74.github.io/perilune/](https://arizzi74.github.io/perilune/). Copy the build under `perilune/play/` for the [playable app](https://arizzi74.github.io/perilune/play/). A trailing slash keeps relative assets, the worker and deep links inside the installation directory. The companion site is served by the account’s GitHub Pages repository. The source branch needs a build before it can be served.
+Choose the package that matches the site you want to serve.
+
+| Command | Directory to publish | Content |
+| --- | --- | --- |
+| `npm run build:site` | `dist-site/` | The [promotional site](https://arizzi74.github.io/perilune/) with the [simulator](https://arizzi74.github.io/perilune/play/) under `play/` |
+| `npm run build:pages` | `dist/` | A standalone game that works under a relative URL |
+| `npm run build` | `dist/` | A game built for `/space/` or the explicit `PERILUNE_BASE` path |
+
+The account Pages repository serves the lower-case `perilune/` directory. After `npm ci`, run `npm run build:site` and copy just the contents of `dist-site/` into that directory, including `.nojekyll`. Keep the account homepage and sibling projects in place. A trailing slash on the game URL keeps relative assets, the worker and deep links inside the installation directory. The worker scope is limited to the game, so it leaves the promotional page and the rest of the account website alone.
+
+To preview the full package, run `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist-site`, then open [the local homepage](http://127.0.0.1:8080/). Use localhost or HTTPS for the microphone, installation and protected key storage.
+
+The promotional page uses plain HTML, CSS and JavaScript from `site/` and in-game captures. High-resolution footage is available through the game’s film library. The silent orbit loop pauses when off screen. Reduced motion and data-saver preferences start on a still frame. **Play Perilune** opens free flight. Each gallery image also links to the corresponding location, experience or flight plan. For safety, some maneuvers start at a review step.
 
 - Use `npm run build` for the default `/space/` deployment, or `PERILUNE_BASE=/perilune/play/ npm run build` for a fixed Pages mount. Local dev uses the same base setting.
 - Serve static files with their normal MIME types. Revalidate HTML, the manifest and `sw.js`. For video seeking, the server should support byte ranges. Avoid HTML fallbacks for missing textures or scripts.
-- [GitHub Pages has a 1 GB site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The full package including films is about 951 MB. Check size before adding new media. The initial offline package is capped at 22 MiB and checked against a release manifest. Additional resources load on demand.
+- [GitHub Pages has a 1 GB site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The game is about 951 MB. With the promotional page and films, the entire site is about 990 MB. Check the combined size of all projects on the account site before adding more media. The initial offline package is capped at 22 MiB and checked against a release manifest. Additional resources load on demand.
 - Player checkpoints, preferences and API key records are local to the browser. Export checkpoints through the journal before changing origins. Configure your key separately on the new installation. A one-time connection is needed to install a new version.
 - On a custom host allow `https://api.openai.com` in the `connect-src` directive, microphone access from the game’s origin and WebRTC media. Local flight works without these capabilities. A sample policy is in [deploy/perilune-headers.conf](deploy/perilune-headers.conf).
+
+### Browser checks for a static release
+
+With the preview server above running, exercise the page, image viewer, film player, captions, deep links, keyboard controls and responsive layout with Playwright. The PWA check runs its own isolated local server, clears the HTTP cache and simulates going offline and updating the package.
+
+```sh
+TEST_BASE=http://127.0.0.1:8080/ node scripts/site-check.mjs
+TEST_BASE=http://127.0.0.1:8080/ TEST_ENGINE=webkit node scripts/site-check.mjs
+PERILUNE_MOUNT=/perilune/play/ node scripts/pwa-check.mjs dist-site/play
+PERILUNE_MOUNT=/perilune/play/ OPTICS=ultra node scripts/pwa-check.mjs dist-site/play
+```
+
+Set `SITE_SHOTS=checks/site` before the Chromium command for layout captures. Run native WebGPU verification separately from film rendering on systems with a software GPU.
+
+### Optional film production
+
+The landing page uses frames from the simulator. No render is required to build or play. To recreate the capture material, start the development server on port 5178 with live reload disabled as described below. Install Chromium for Playwright and FFmpeg with libx264 and ffprobe. Use a single render at a time on software Vulkan.
+
+```sh
+node scripts/asterion.mjs stills
+node scripts/asterion.mjs loop
+node scripts/asterion.mjs verify
+node scripts/free-flight-film.mjs --resume
+node scripts/worm-film.mjs --resume
+node scripts/site-films.mjs
+```
+
+The orbit shot holds simulation time fixed and moves the camera through a closed path. Its 193rd sample matches the opening frame and is omitted from playback. The eight-second film is silent. Review `checks/promo-art/asterion-loop-1600.mp4` before copying it to `site/films/orbit.mp4`. The two longer films, **Open Flight** and **Wormsign**, use native frames and stereo game audio. The last command builds their web versions and checks frame counts, audio, cue times and byte budgets. Set `--resume` only for matching capture settings and an unchanged scene.
 
 ## Verification
 

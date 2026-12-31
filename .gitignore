@@ -4,6 +4,8 @@ research/
 raw/
 node_modules/
 dist/
+dist-site/
+.perilune-site-*/
 checks/
 *.log
 *.htpasswd

@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "build:pages": "tsc --noEmit && vite build --base ./ && node scripts/check-static.mjs --pages",
+    "build:site": "npm run build:pages && node scripts/site-build.mjs",
     "start": "vite preview --host 127.0.0.1",
     "test": "tsx --test tests/*.test.ts",
     "check:hulls": "STRICT=1 node scripts/hull-check.mjs && STRICT=1 node scripts/launch-hull-check.mjs && STRICT=1 node scripts/cabin-hull-check.mjs && STRICT=1 node scripts/interior-hull-check.mjs && node scripts/hull-report.mjs"

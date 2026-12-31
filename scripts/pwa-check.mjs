@@ -126,6 +126,10 @@ try{
  await control.evaluate(()=>caches.open('another-application').then(()=>{}))
  const p=await context.newPage()
  p.setDefaultTimeout(120000)
+ // Chromium can wait for outstanding GPU work to finish when unloading
+ // a native scene. Slow software Vulkan builds may have several frames
+ // in flight even after the initial page has become interactive.
+ if(native)p.setDefaultNavigationTimeout(360000)
  const settings=async()=>{
   await p.keyboard.press('Escape')
   const status=p.locator('#install-status')
@@ -185,19 +189,21 @@ try{
  })
  // Cover pointer and keyboard activation. A real Enter gesture also
  // avoids waiting for two stable animation frames on software Vulkan.
- for(const selector of ['#app-install > summary','[data-action="install-app"]']){
+ const activate=async selector=>{
   const control=p.locator(selector)
   await control.waitFor({state:'visible'})
   if(native)await control.press('Enter')
   else await control.click()
  }
+ await activate('#app-install > summary')
+ await activate('[data-action="install-app"]')
  assert.equal(await p.evaluate(()=>window.prompts),1)
  assert.equal(await p.locator('[data-action="install-app"]').count(),0)
  assert.match(await p.locator('#install-result').textContent(),/cancelled/i)
  console.log('Deferred install gesture and single-use prompt passed')
  await p.keyboard.press('Escape')
- await p.locator('#location').click()
- await p.locator('#panel [data-action="roam-save"]').click()
+ await activate('#location')
+ await activate('#panel [data-action="roam-save"]')
  const checkpoint=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('perilune.free-roam.1')||'{}').stops?.[0]?.atUtc)
  const saved=await checkpoint()
  assert.ok(Number.isSafeInteger(saved),'Save this stop must create a local checkpoint')
