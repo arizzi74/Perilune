@@ -1,0 +1,25 @@
+.crew-exchange{container-type:inline-size}
+.crew-route,.crew-portrait>div,.crew-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.crew-route,.crew-portrait>div{color:#c6d6e7;font-size:12px}
+.crew-route{justify-content:flex-start;padding:2px 3px 12px}
+.crew-route em{margin-left:auto;color:var(--sub);font-style:normal}
+.crew-route svg{color:#96ebff}
+.crew-portrait{display:flex;flex-direction:column;isolation:isolate;position:relative;overflow:hidden;padding:15px 16px 13px;border-radius:15px;border:1px solid #88c7f835;background:radial-gradient(ellipse at 63% 41%,#24506966,#10233566 65%,#0a161c51)}
+.crew-orbit{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.crew-orbit:before,.crew-orbit:after{content:'';position:absolute;inset:18% -16% 22%;border:1px solid #a1e2ff24;border-radius:50%;transform:rotate(-26deg);z-index:-1}
+.crew-orbit:after{inset:2% -22% 8%;border-color:#a1e2ff18}
+.crew-portrait>small{font:550 10px/1.2 Inter,sans-serif;text-transform:uppercase;letter-spacing:1.55px;color:#99eefc}
+.crew-portrait img{width:100%;height:clamp(120px,40cqw,180px);object-fit:contain;filter:drop-shadow(0 10px 10px #0006)}
+#panel .crew-portrait h3{margin:0 0 7px;line-height:1.18;font-size:22px;letter-spacing:-.3px}
+.crew-portrait b{color:#eff7ff;white-space:nowrap;font:500 12px/1.25 var(--mono)}
+.crew-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.crew-options.warp{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crew-options button{display:flex;flex-direction:column;min-width:0;gap:1px;padding:4px 2px 7px;background:#a5c9e708;border:1px solid #97c2e029;border-radius:9px;color:#c9d9e8;font-size:12px;line-height:1.3}
+.crew-options img{height:45px;max-width:95%;object-fit:contain}
+.crew-options button[aria-pressed=true]{background:#5fcdf71c;border-color:#76dff799;color:#b8f5ff}
+.crew-actions{margin-top:16px}
+.crew-actions button{min-width:0;gap:5px;padding:10px 13px;font-size:14px}
+.crew-actions .primary{flex:1}
+#panel .transfer-link{border:1px solid #8bbbd131;background:#258daf12;color:#c3f4ff}
+@media (max-height:620px){.crew-portrait img{height:95px}.crew-options img{height:34px}}
+@container(max-width:305px){.crew-options button{font-size:11px}.crew-actions button{font-size:13px;padding:10px 8px}.crew-portrait>div,.crew-portrait b{font-size:11px}}

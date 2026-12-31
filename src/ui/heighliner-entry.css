@@ -1,0 +1,117 @@
+.flight-shortcuts {
+ display: flex;
+ gap: 7px;
+ grid-column: 1 / -1;
+ min-width: 0;
+ container: flight-shortcuts / inline-size;
+}
+
+.flight-shortcuts #radio {
+ flex: 1;
+ min-width: 0;
+}
+
+#hxRoutes {
+ flex: none;
+ gap: 6px;
+ min-width: 44px;
+ min-height: 44px;
+ padding: 0 10px;
+ color: #f2d4a9;
+ font: 600 12px/1.2 Inter, sans-serif;
+ background: linear-gradient(155deg, #2c2526ed, #121722ed);
+ border: 1px solid #c39b626e;
+ border-radius: 9px;
+ box-shadow: inset 0 1px #ffdeb910;
+}
+
+#hxRoutes .icon {
+ color: #edb979;
+}
+
+#hxRoutes .heighliner-label {
+ display: none;
+}
+
+#hxRoutes:focus-visible {
+ outline: 2px solid #ffe4ab;
+ outline-offset: 3px;
+}
+
+@media (hover: hover) {
+ #hxRoutes:hover {
+  color: #fff1d2;
+  background: #302923ed;
+  border-color: #e7b879c9;
+ }
+}
+
+.flight-shortcuts:has(#hxRoutes:not([hidden])) #talk {
+ min-width: 0;
+ padding-inline: 9px;
+ gap: 7px;
+}
+
+.flight-shortcuts:has(#hxRoutes:not([hidden])) #talk-text {
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+.flight-shortcuts:has(#hxRoutes:not([hidden])) #type {
+ flex: 0 0 41px;
+}
+
+@container flight-shortcuts (min-width: 268px) {
+ #hxRoutes .heighliner-label {
+  display: inline;
+ }
+ #hxRoutes .heighliner-label-short {
+  display: none;
+ }
+}
+
+@container flight-shortcuts (max-width: 338px) {
+ .flight-shortcuts:has(#hxRoutes:not([hidden])) #talk .waves {
+  display: none;
+ }
+}
+
+@container flight-shortcuts (max-width: 314px) {
+ .flight-shortcuts:has(#hxRoutes:not([hidden])) #talk.live > .icon {
+  display: none;
+ }
+}
+
+@container flight-shortcuts (max-width: 260px) {
+ #hxRoutes {
+  padding-inline: 7px;
+  gap: 5px;
+  font-size: 11px;
+ }
+ .flight-shortcuts:has(#hxRoutes:not([hidden])) #talk {
+  padding-inline: 5px;
+  gap: 5px;
+ }
+ .flight-shortcuts:has(#hxRoutes:not([hidden])) #talk > .icon {
+  width: 15px;
+  height: 15px;
+ }
+ .flight-shortcuts:has(#hxRoutes:not([hidden])) #type {
+  flex-basis: 35px;
+ }
+}
+
+@container flight-shortcuts (max-width: 214px) {
+ #hxRoutes {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  font-size: 9px;
+ }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+ #command:has(#hxRoutes:not([hidden])) {
+  grid-template-rows: 33px 34px 44px;
+ }
+}

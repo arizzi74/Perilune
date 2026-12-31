@@ -1,0 +1,36 @@
+import {pilot} from './browser.mjs'
+import assert from 'node:assert/strict'
+const touch=process.env.MOBILE!=='0', width=+(process.env.W||844),height=+(process.env.H||390)
+const {browser,p,open,errors,action,click,shot}=await pilot({width,height,touch,quality:process.env.Q||'auto',local:!!process.env.LOCAL})
+const tag=process.env.TAG||'check-'+width
+const capture=async (id,wait=170)=>{await p.waitForTimeout(wait);await shot(tag+'-'+id);console.log(id)}
+try{
+ await open()
+ console.log('ready')
+ await action('pause')
+ await capture('initial',750)
+ await click('#target')
+ await capture('route')
+ await action('choose/io')
+ await action('maneuver/land')
+ await capture('land')
+ await action('close')
+ await action('scenario')
+ await capture('scenario')
+ await action('start/io')
+ await p.waitForTimeout(1000)
+ await action('pause')
+ await capture('io',1300)
+ await action('map')
+ await capture('map')
+ await action('flight')
+ await action('settings')
+ await capture('settings')
+ await action('close')
+ await click('#type')
+ await capture('computer')
+ await action('close')
+ await click('#data-btn')
+ await capture('instruments')
+ assert.equal(errors.length,0)
+} finally {await browser.close()}

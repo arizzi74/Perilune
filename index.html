@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04090f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Perilune">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Pilot 17 spacecraft. Launch Starship, land on Io, cross the Milky Way or fly an ornithopter over Arrakis. Explore the 240 worlds of Dune.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <script defer id="terrain-start" src="/maps/start.js"></script>
+  <script type="module" src="/src/pwa.ts"></script>
+  <title>Perilune · Spaceflight</title>
+  <style>
+    body{margin:0;background:#03060a;color:white;overflow:hidden}canvas#space{display:block;width:100vw;height:100dvh}
+    #boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:end;align-items:center;text-align:center;isolation:isolate;background:#030911;padding:0 12px max(env(safe-area-inset-bottom),12vh);transition:opacity .55s}
+    #boot .dawn,#boot:before{position:absolute;inset:0;object-fit:cover;object-position:49% 62%;width:100%;height:100%;z-index:-2}
+    #boot:before{content:'';z-index:-1;background:linear-gradient(to top,#01040a 0%,#030811e0 18%,#0509130d 60%)}
+    #boot h1{font:650 clamp(20px,3.8vh,38px)/1 Space,Arial,sans-serif;letter-spacing:.25em;text-transform:uppercase;display:flex;align-items:center;gap:.55em;margin:0 0 25px;color:#eff8ff;text-shadow:0 2px 6px #000b}
+    #boot h1 img{width:1.75em;height:1.75em}
+    #boot p{color:#c3d9e8;font:500 12px/1.5 "IBM Plex Mono",monospace;margin:14px 0 0;letter-spacing:.015em}
+    #progress{width:clamp(218px,31vh,350px);height:3px;border-radius:4px;background:#a4d5ed40}
+    #progress div{background:#87eafa;width:3%;height:100%;border-radius:4px;transition:width .23s;box-shadow:0 0 9px #5edded73}
+    #boot.done{opacity:0;pointer-events:none}
+    #boot .slow{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));display:flex;gap:22px;align-items:center;font:500 13px/1.4 Arial,sans-serif;animation:advice .2s 14s both}
+    #boot a{color:#9feafe}
+    @keyframes advice{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+    @media(max-height:520px){#boot{padding-bottom:max(32px,9vh)}#boot h1{margin-bottom:13px}#boot p{margin-top:7px}#boot .slow{bottom:7px}}
+    @media(prefers-reduced-motion:reduce){#boot,#progress div{transition:none}}
+  </style>
+</head>
+<body>
+  <canvas id="space" tabindex="-1" aria-label="Three-dimensional flight view"></canvas>
+  <div id="app"></div>
+  <div id="boot">
+    <img class="dawn" fetchpriority="high" src="/posters/1.webp" alt="">
+    <h1><img src="/mark.svg" alt="">Perilune</h1>
+    <div id="progress" role="progressbar" aria-label="Flight preparation"><div></div></div>
+    <p id="boot-phase" role="status">Loading simulator</p>
+    <div class="slow"><a href="">Reload</a><a href="%BASE_URL%tour.html">Watch the film</a><a href="%BASE_URL%pilot-guide.pdf">Pilot guide</a></div>
+    <noscript>
+      <style>#progress,#boot p[role],#boot .slow{display:none}</style>
+      <p>Enable JavaScript and use a browser with WebGPU or WebGL 2 to fly.</p>
+      <p><a href="%BASE_URL%expedition.mp4">Watch the film</a> &nbsp; <a href="%BASE_URL%pilot-guide.pdf">Pilot guide</a></p>
+    </noscript>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

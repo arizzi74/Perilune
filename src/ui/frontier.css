@@ -1,0 +1,58 @@
+.region-card[data-action="system/gargantua"]:not(.here),
+.frontier-starts .outer-start:first-child{border-color:#fbc28166}
+.region-card[data-action="system/gargantua"] strong{color:#ffe2b6}
+#clock-link.glass{position:absolute;top:calc(var(--top) + var(--header) + 35px);left:var(--left);padding:0 12px;gap:8px;height:37px;font-size:12px;font-weight:550;border-radius:20px;background:#08121dd9;border-color:#ffc48650;color:#ffdfb6}
+#clock-link svg:last-child{opacity:.68}
+#clock-link:hover{border-color:#ffc48699;background:#222227}
+.clock-sites,.clock-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.clock-presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.clock-sites button,.clock-presets button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;border:1px solid var(--stroke);background:#8ac2ff08;color:#cfdded;font-size:13px;font-weight:520;min-height:40px;padding:4px}
+.clock-sites button{min-height:47px}
+.clock-sites img{width:26px;height:26px}
+.clock-sites button[aria-pressed=true],.clock-presets button[aria-pressed=true]{color:var(--ice);background:#69e8ff10;border-color:#76edff63}
+.clock-card{padding:16px;margin:12px 0;background:#060f19cc;border-radius:13px;border:1px solid #9de1ff26}
+.clock-line{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.clock-line small{font-size:10px;font-weight:550;letter-spacing:1.2px;color:#b9ccdc}
+.clock-line span{font:500 12px var(--mono);color:var(--blue)}
+.clock-card output{display:block;color:#f4faff;font:500 clamp(20px,5.5vw,25px)/1.25 var(--mono);margin-top:5px}
+.clock-card output:last-child{color:var(--ice)}
+.clock-card output+.clock-line{border-top:1px solid var(--stroke);margin-top:13px;padding-top:13px}
+.clock-card.extreme{background:linear-gradient(100deg,#191518 0%,#1b1416ec 33%,#17111375),url('/thumbs/gargantua-sky.webp') 66% center/cover;border-color:#fabc7f44;text-shadow:0 1px 5px #000}
+.extreme .clock-line small,.clock-legend{color:#ebcfae}
+.extreme .clock-line span,.extreme output{color:#ffd39e}
+.extreme output{font-size:clamp(17px,5.1vw,22px)}
+.clock-legend{font-size:12px;margin-top:8px}
+@media (max-width:760px){
+ #clock-link.glass{top:calc(var(--top) + 150px);height:34px;font-size:11.5px;gap:6px}
+ body:has(#toast:not([hidden])) #clock-link{visibility:hidden}
+}
+@media(max-width:420px){
+ .clock-card{padding:13px}
+ .clock-sites img{width:23px;height:23px}
+ .clock-sites button,.clock-presets button{font-size:12px;gap:4px}
+}
+@media(max-width:364px){
+ .clock-sites img{width:19px;height:19px}
+ .clock-sites button{flex-direction:column;gap:3px}
+ .clock-line small{font-size:9px;letter-spacing:.7px}
+ .clock-line span{font-size:11px}
+}
+@media(max-height:705px) and (max-width:760px) and (orientation:portrait){
+ #clock-link.glass{top:calc(var(--top) + 134px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #clock-link.glass{top:calc(var(--top) + 121px);height:31px;font-size:11px}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #clock-link.glass{display:none}
+}
+
+
+#ice-look{height:36px;border-radius:8px;gap:6px;padding:0 10px;color:#c5f3ff;background:#6ccef51c;font-size:12px}
+#ice-look:hover{background:#6ccef533}
+@media(max-width:370px),(max-height:520px) and (orientation:landscape){
+ #ice-look{padding-inline:7px}
+ #ice-look span{display:none}
+}
+.clean:has(#ice-look:not([hidden])) #restore{opacity:.82;background:#040d1bbb}
+

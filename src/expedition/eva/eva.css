@@ -1,0 +1,170 @@
+/* The flight controls and the first-person controls never share hit targets. */
+body.eva-active :is(#viewport,#hud,#met,#top,#restore,#shading,#toast,#captions,#map-panel,#voice-stop){display:none!important}
+#eva{
+ --pad-x:max(21px,env(safe-area-inset-left));--pad-r:max(21px,env(safe-area-inset-right));
+ --pad-y:max(20px,env(safe-area-inset-top));--pad-b:max(19px,env(safe-area-inset-bottom));
+ --edge-color:#cddff736;--panel:rgba(9,18,26,.86);
+ position:fixed;inset:0;touch-action:none;overscroll-behavior:none;z-index:5;outline:none;
+ font:500 13px/1.35 Inter,Arial,sans-serif;color:#f6fafb;user-select:none
+}
+#eva .eva-look,#eva .eva-scene,#eva .eva-glass{position:absolute;inset:0}
+#eva .eva-look{cursor:grab}
+#eva .eva-look:active{cursor:grabbing}
+#eva .eva-glass{pointer-events:none;background:linear-gradient(to bottom,#01070eb5,transparent 23%,transparent 75%,#02070fc2)}
+#eva:is([data-mode=surface],[data-mode=space]) .eva-glass::before{
+ content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,transparent 52%,#0b111c16 67%,#060b15a6 92%,#030812f5 100%);box-shadow:inset 0 0 26px #050c1591
+}
+#eva .eva-scene{pointer-events:none}
+#eva :is(button,.eva-popup,#eva-stick){pointer-events:auto}
+#eva button{
+ color:#e7edf5;background:var(--panel);border:1px solid var(--edge-color);border-radius:11px;
+ font-size:12px;min-height:40px;padding:0 12px;gap:7px;touch-action:manipulation
+}
+#eva button:not(:has(span)){padding:0 11px}
+#eva :is(.eva-held,button[aria-pressed=true],button[aria-current=true]){color:var(--ice);background:#143740ed;border-color:#76dfecba}
+@media (hover:hover){
+ #eva button:hover{border-color:#bdefffc7;color:white}
+}
+#eva .eva-title{position:absolute;top:var(--pad-y);left:var(--pad-x);display:grid;gap:1px;text-shadow:0 2px 6px #000}
+#eva .eva-title small{font-size:10px;font-weight:650;letter-spacing:1.75px;color:var(--ice)}
+#eva .eva-title strong{font:600 clamp(22px,2.1vw,31px)/1.2 Space,Inter,sans-serif;letter-spacing:-.7px}
+#eva .eva-title span{font-size:12px;color:#d6e0e8}
+#eva .eva-bar,#eva .eva-utility{position:absolute;right:var(--pad-r);display:flex;gap:7px}
+#eva .eva-bar{top:var(--pad-y)}
+#eva .eva-utility{bottom:var(--pad-b)}
+#eva .eva-suit{
+ position:absolute;top:var(--pad-y);left:50%;transform:translateX(-50%);display:flex;align-items:center;
+ gap:16px;padding:10px 15px;border-radius:12px;background:var(--panel);border:1px solid var(--edge-color);white-space:nowrap
+}
+#eva .eva-suit span{display:inline-flex;align-items:center;gap:5px}
+#eva .eva-suit,#eva .eva-suit b{font:500 12px var(--mono);letter-spacing:-.15px}
+#eva .eva-suit small{font-size:10px;letter-spacing:.8px;color:var(--ice)}
+#eva .eva-caution{color:#ffb06f}
+#eva .eva-aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#c9faffae;box-shadow:0 0 0 1px #050f1b88}
+#eva .eva-message{
+ position:absolute;top:max(calc(var(--pad-y) + 79px),12%);left:50%;transform:translateX(-50%);background:var(--panel);
+ border:1px solid var(--edge-color);padding:9px 16px;border-radius:12px;text-align:center;width:max-content;max-width:84vw;font-size:12px
+}
+#eva #eva-target{
+ position:absolute;display:flex;align-items:center;flex-direction:column;justify-content:center;transform:translate(-50%,-21px);
+ gap:5px;background:none;border:0;text-shadow:0 1px 3px #010811
+}
+#eva-target span{color:#d6faff;font-size:11px;line-height:1.4;border-radius:7px;background:#03111ecd;padding:4px 8px;max-width:32vw;overflow:hidden;text-overflow:ellipsis}
+#eva-target i{display:block;width:13px;height:13px;border:2px solid #9af4ff;transform:rotate(45deg);background:#0d384b93;box-shadow:0 0 0 1px #061826b0;margin:6px}
+#eva-target.eva-edge i{transform:rotate(calc(var(--bearing) + 45deg));border-width:2px 2px 0 0}
+#eva .eva-prompt{
+ position:absolute;left:50%;bottom:var(--pad-b);transform:translateX(-50%);display:flex;flex-direction:column;
+ gap:9px;justify-content:center;align-items:center;width:min(410px,84vw);text-align:center;text-shadow:0 2px 3px #000,0 1px 6px #000
+}
+#eva #eva-detail{font-weight:550;font-size:12.5px}
+#eva #eva-detail:empty{display:none}
+#eva .eva-pressure{display:block;width:min(238px,74vw);height:3px;border-radius:4px;overflow:hidden;background:#d1efff43}
+#eva .eva-pressure div{width:100%;height:100%;background:#acf6ff;transform-origin:0}
+#eva .eva-use{
+ min-width:194px;justify-content:space-between;gap:12px;padding:0 15px;min-height:46px;color:#081521;background:#a5edf6;
+ border:1px solid #e8ffffed;box-shadow:0 2px 10px #02161c8c;border-radius:13px
+}
+#eva .eva-use:hover{background:#d4fcff;color:#081521}
+#eva .eva-use:disabled{background:#0a1a25de;border-color:#8adbe372;color:#dbfaff;opacity:1}
+#eva .eva-use b{font-weight:640;font-size:13px}
+#eva .eva-use kbd{font-weight:600;background:#08152112;color:inherit;padding:2px 5px;border-color:#16303d50}
+#eva #eva-thumper{background:#291e12f2;color:#ffda99;border-color:#e4b46a;justify-content:center;min-width:170px}
+#eva #eva-thumper:hover{background:#4b3316}
+#eva #eva-thumper kbd{background:#130c05;color:#ffda99;border-color:#805f38}
+@media(pointer:coarse),(max-width:760px){
+ #eva #eva-thumper{min-width:138px}
+ #eva #eva-thumper kbd{display:none}
+}
+#eva .eva-hints{position:absolute;bottom:calc(var(--pad-b) + 4px);left:var(--pad-x);display:flex;align-items:center;gap:14px;color:#e3edf8;text-shadow:0 1px 3px #000;font-size:11px}
+#eva .eva-hints kbd{margin-right:4px;background:#0b141ecc}
+#eva .eva-popup{
+ position:absolute;top:calc(var(--pad-y) + 52px);right:var(--pad-r);width:min(360px,calc(100vw - var(--pad-x) - var(--pad-r)));
+ max-height:calc(100dvh - var(--pad-y) - var(--pad-b) - 53px);overflow:auto;overscroll-behavior:contain;
+ border-radius:17px;border:1px solid var(--edge-color);padding:15px;background:#09131ef7;box-shadow:0 12px 40px #010a16bf;touch-action:pan-y
+}
+#eva .eva-popup header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#eva .eva-popup h2{margin:0;font:620 20px Space,Inter,sans-serif;letter-spacing:-.3px}
+#eva .eva-popup p{line-height:1.52;color:#c1d0dd;font-size:12.5px;margin:6px 0}
+#eva .eva-popup dl{display:grid;grid-template-columns:78px auto;gap:7px;font-size:12px}
+#eva .eva-popup dt{font-family:var(--mono);color:var(--ice)}
+#eva .eva-popup dd{margin:0}
+#eva .eva-popup>div{display:grid;gap:7px}
+#eva .eva-popup [data-eva^="route/"]{display:grid;grid-template-columns:1fr 22px;gap:3px;padding:9px 12px;text-align:left;background:#1a2934c7}
+#eva .eva-popup [data-eva^="route/"] small{font-size:11px;letter-spacing:.04px;font-weight:480;text-transform:none;color:#b8cbd8}
+#eva .eva-popup [data-eva^="route/"] b{font-weight:580;font-size:13px}
+#eva .eva-popup [data-eva^="route/"] svg{grid-column:2;grid-row:1/3}
+#eva .eva-popup [aria-current=true]{border-color:#73e5f4}
+#eva.eva-dialog :is(.eva-prompt,.eva-utility,.eva-move,#eva-target){visibility:hidden}
+#eva .eva-move,#eva:not(.eva-clean) [data-eva=restore],#eva.eva-clean .eva-scene{display:none}
+#eva [data-eva=restore]{position:absolute;top:var(--pad-y);right:var(--pad-r);opacity:.5}
+#eva.eva-clean .eva-glass{opacity:.12}
+@media(max-width:1190px){
+ #eva .eva-suit{left:auto;right:var(--pad-r);top:calc(var(--pad-y) + 49px);transform:none}
+ #eva .eva-message{top:calc(var(--pad-y) + 102px)}
+}
+@media(max-width:890px){
+ #eva .eva-hints{display:none}
+}
+@media(pointer:coarse),(max-width:730px){
+ #eva{--pad-x:max(14px,env(safe-area-inset-left));--pad-r:max(14px,env(safe-area-inset-right));--pad-y:max(14px,env(safe-area-inset-top));--pad-b:max(15px,env(safe-area-inset-bottom))}
+ #eva .eva-hints,#eva .eva-use kbd,#eva .eva-utility button span{display:none}
+ #eva .eva-move{display:block}
+ #eva .eva-bar,#eva .eva-utility{gap:5px}
+ #eva .eva-utility{bottom:calc(var(--pad-b) + 72px)}
+ #eva .eva-prompt{width:min(264px,52vw)}
+ #eva .eva-use{min-width:151px;justify-content:center}
+ #eva #eva-stick{
+  position:absolute;bottom:calc(var(--pad-b) + 7px);left:calc(var(--pad-x) + 5px);height:94px;width:94px;
+  border-radius:50%;border:1px solid #d5faff72;background:#0a182475;touch-action:none
+ }
+ #eva-stick i{position:absolute;width:42px;height:42px;left:calc(50% - 21px);top:calc(50% - 21px);border-radius:50%;background:#ebfdff45;border:1px solid #b1faffd9}
+ #eva-stick span{position:absolute;left:0;right:0;bottom:5px;text-align:center;color:#ecffffcf;font-size:10px}
+ #eva .eva-thrusters{position:absolute;display:flex;right:var(--pad-r);bottom:var(--pad-b);gap:6px}
+ #eva .eva-thrusters button{width:52px;min-height:53px;flex-direction:column;font-size:10px;gap:2px;touch-action:none}
+}
+@media(max-width:760px){
+ #eva .eva-title strong{font-size:19px}
+ #eva .eva-title span{font-size:11px}
+ #eva .eva-bar button,#eva .eva-utility button{padding:0 10px}
+ #eva .eva-bar button span{display:none}
+ #eva .eva-suit{left:var(--pad-x);top:calc(var(--pad-y) + 66px);right:auto;gap:10px;padding:7px 10px}
+ #eva .eva-suit,#eva .eva-suit b{font-size:11px}
+ #eva .eva-message{top:calc(var(--pad-y) + 109px)}
+ #eva .eva-utility{bottom:calc(var(--pad-b) + 73px)}
+ #eva .eva-prompt{width:42vw}
+}
+@media(max-width:565px) and (orientation:portrait){
+ #eva .eva-bar{top:var(--pad-y);gap:4px}
+ #eva .eva-title{max-width:calc(100vw - 200px)}
+ #eva .eva-title strong{font-size:clamp(15px,4.6vw,19px);line-height:1.05;margin:3px 0}
+ #eva .eva-title small{font-size:9px;letter-spacing:1.15px}
+ #eva .eva-title span{white-space:nowrap}
+ #eva .eva-suit{top:calc(var(--pad-y) + 77px);left:50%;right:auto;transform:translateX(-50%);gap:11px;width:max-content;max-width:97vw}
+ #eva .eva-message{top:calc(var(--pad-y) + 121px)}
+ #eva .eva-prompt{width:min(326px,94vw);bottom:var(--pad-b)}
+ #eva .eva-prompt:has(#eva-thumper:not([hidden])) #eva-detail{display:none}
+ #eva .eva-utility{flex-direction:column;bottom:calc(var(--pad-b) + 125px)}
+ #eva .eva-utility [data-eva=visor]{position:fixed;left:var(--pad-x);bottom:calc(var(--pad-b) + 219px)}
+ #eva .eva-use{min-width:177px}
+ #eva #eva-detail{font-size:12px}
+ #eva #eva-stick{bottom:calc(var(--pad-b) + 107px)}
+ #eva .eva-thrusters{display:grid;grid-template-columns:47px 47px;bottom:calc(var(--pad-b) + 102px);right:calc(var(--pad-r) + 48px)}
+ #eva .eva-thrusters button{width:47px;min-height:46px}
+ #eva .eva-thrusters [data-jet=KeyX]{grid-column:1/3;width:100%;min-height:38px;flex-direction:row;gap:6px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #eva{--pad-y:max(8px,env(safe-area-inset-top));--pad-b:max(10px,env(safe-area-inset-bottom))}
+ #eva .eva-title strong{font-size:17px}
+ #eva .eva-title small{font-size:9px}
+ #eva .eva-title span{font-size:10px}
+ #eva .eva-suit{left:auto;right:var(--pad-r);top:calc(var(--pad-y) + 45px);padding:6px 8px;gap:7px;transform:none}
+ #eva .eva-message{top:calc(var(--pad-y) + 81px);padding:6px 12px}
+ #eva .eva-bar button span{display:none}
+ #eva .eva-utility [data-eva=visor]{position:fixed;left:var(--pad-x);bottom:calc(var(--pad-b) + 90px)}
+ #eva #eva-stick{width:80px;height:80px;bottom:var(--pad-b)}
+ #eva .eva-utility{bottom:calc(var(--pad-b) + 53px)}
+ #eva .eva-thrusters button{width:43px;min-height:43px}
+ #eva .eva-prompt{width:39vw}
+ #eva .eva-use{min-height:39px}
+ #eva #eva-detail{font-size:11px}
+}

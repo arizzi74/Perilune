@@ -1,0 +1,314 @@
+/* A relative flight instrument, keyed to the moving liner. Keep the sky
+   and the aperture unobstructed. Use the existing flight touch surfaces. */
+body.hx-inflight #hud :is(#controls,#sight,#flight-program,#pilot,#nose,#carrier-tools,#approach,#habitat,#data-expanded) {
+ display:none!important
+}
+#hx-flight {
+ --gold:#efbe7c;
+ --hud-edge:max(10px,env(safe-area-inset-bottom,0px));
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ color:#f8f6f2;
+ font-family:Inter,sans-serif;
+ font-variant-numeric:tabular-nums
+}
+.hx-readouts,.hx-helm {
+ position:absolute;
+ left:50%;
+ transform:translateX(-50%);
+ width:min(652px,calc(100% - var(--left) - var(--right)));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ white-space:nowrap
+}
+.hx-readouts {
+ bottom:calc(var(--foot) + 60px);
+ flex-direction:column;
+ text-shadow:0 1px 5px #010306,0 1px 16px #020508;
+ gap:3px
+}
+.hx-path {
+ width:100%;
+ padding:3px 2px;
+ gap:15px;
+ color:#faf8f3;
+ text-shadow:inherit;
+ border-radius:8px;
+ min-height:40px
+}
+.hx-world {
+ display:flex;
+ align-items:center;
+ gap:10px;
+ font-size:clamp(15px,1.3vw,19px)
+}
+.hx-world b {
+ font-family:Space,Inter,sans-serif;
+ font-weight:550;
+ letter-spacing:-.02em
+}
+.hx-world img {
+ width:32px;
+ height:32px;
+ object-fit:contain;
+ filter:drop-shadow(0 1px 5px #000b)
+}
+.hx-route-line {
+ flex:1;
+ position:relative;
+ height:2px;
+ border-radius:3px;
+ background:linear-gradient(to right,#ffe6bc 0%,var(--gold) var(--hx-progress),#f6ead468 var(--hx-progress));
+ box-shadow:0 0 4px #0008
+}
+.hx-route-line i,.hx-route-line em,.hx-route-line b {
+ position:absolute;
+ left:22.727%;
+ top:50%;
+ transform:translate(-50%,-50%);
+ height:11px;
+ width:3px;
+ border-radius:2px;
+ background:#fff0d9b8
+}
+.hx-route-line i:nth-child(2) {
+ left:50%;
+ height:7px;
+ width:7px;
+ border-radius:50%;
+ background:#edd2a1;
+ box-shadow:0 0 0 4px #e1bb8027
+}
+.hx-route-line i:nth-child(3){left:77.273%}
+.hx-route-line b {
+ left:50%;
+ width:54.546%;
+ height:10px;
+ background:linear-gradient(#fff0cc28,#ffd18c08,#ffd39139);
+ border-inline:1px solid #f1cc86
+}
+.hx-route-line em {
+ left:var(--hx-progress);
+ width:14px;
+ height:14px;
+ clip-path:polygon(0 9%,100% 50%,0 91%,24% 50%);
+ background:#ffdf9a;
+ filter:drop-shadow(0 0 4px #ffae46)
+}
+.hx-readings {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ width:100%;
+ padding:0 4px;
+ color:#d5dfe6;
+ font:500 12px/1.3 var(--mono)
+}
+#hx-progress {
+ color:#fee2b8;
+ font:600 12px/1.3 Inter,sans-serif;
+ letter-spacing:.02em
+}
+.hx-helm {
+ pointer-events:auto;
+ bottom:var(--foot);
+ border:1px solid #fed79a3d;
+ background:linear-gradient(165deg,#262125e8,#09101af2 58%);
+ box-shadow:0 7px 30px #0004,inset 0 1px #fff3d509;
+ border-radius:14px;
+ padding:5px;
+ gap:3px
+}
+.hx-helm button {
+ height:40px;
+ flex:1 1 auto;
+ gap:7px;
+ border-radius:9px;
+ padding:0 10px;
+ color:#e7e8eb;
+ font-size:12px;
+ font-weight:530
+}
+.hx-helm button svg {color:#edd3ae}
+.hx-helm button i {display:contents}
+#hx-guide {
+ min-width:118px;
+ background:linear-gradient(#f4cd94,#dbad6d);
+ color:#211813;
+ font-weight:650
+}
+#hx-guide svg {color:currentColor}
+#hx-guide[aria-pressed=true] i:first-child,#hx-guide[aria-pressed=false] i:nth-child(2) {display:none}
+.hx-helm button[aria-pressed=true]:not(#hx-guide) {background:#fffaf020;color:#ffdcad}
+@media (hover:hover) {
+ .hx-helm button:not(#hx-guide):hover,.hx-path:hover {background:#f8e9d00f}
+ #hx-guide:hover {filter:brightness(1.11)}
+}
+body.hx-tracking #sight {display:none!important}
+#hx-beacon {
+ display:flex;
+ position:absolute;
+ transform:translate(-50%,-50%);
+ font-size:11px;
+ font-weight:600;
+ color:#ffd7a3;
+ border-radius:10px;
+ background:#100e0cb8;
+ box-shadow:inset 0 0 0 1px #fad29557;
+ text-shadow:0 1px 5px #000;
+ text-align:left
+}
+#hx-beacon button {padding:8px;min-height:44px;text-align:left}
+#hx-beacon button+button {padding-inline:7px}
+#hx-beacon:not(.edge)::before {
+ content:"";
+ position:absolute;
+ left:50%;
+ top:calc(50% + var(--pin));
+ width:10px;height:10px;
+ border:1px solid #ffdb9a;
+ transform:translate(-50%,-50%) rotate(45deg);
+ box-shadow:0 0 3px #000b,inset 0 0 3px #000b
+}
+#hx-beacon i {display:none}
+#hx-beacon.edge i {display:block;transform:rotate(var(--bearing))}
+#hx-beacon.edge button:first-child>svg {display:none}
+#hx-range {display:block;margin-top:3px;font:500 10px var(--mono);color:#e1e9f1}
+@media (pointer:coarse),(max-width:760px),(max-height:520px) {
+ .hx-readouts {
+  bottom:auto;
+  top:calc(var(--top) + var(--header) + 3px);
+  width:min(420px,calc(100% - var(--left) - var(--right)));
+  background:linear-gradient(160deg,#080d1699,#080d1673);
+  border-radius:12px;
+  padding:4px 11px 9px;
+  gap:1px
+ }
+ .hx-path {gap:11px}
+ .hx-world {gap:6px}
+ .hx-world img {width:27px;height:27px}
+ .hx-readings,#hx-progress {font-size:11px}
+ .hx-helm {
+  width:min(625px,calc(100% - var(--left) - var(--right)));
+  bottom:var(--hud-edge);
+  gap:2px
+ }
+ .hx-helm button {min-width:40px;min-height:44px;padding:0 7px}
+ body.hx-inflight #hud :is(#stick,#touch-thrust) {bottom:calc(max(10px,env(safe-area-inset-bottom)) + 86px)}
+ body.hx-inflight #hud #rolls {left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 95px)}
+ body.hx-inflight #met {display:none}
+}
+@media (max-width:686px) {
+ .hx-helm button:not(#hx-guide) {flex-direction:column;justify-content:center;gap:4px;font-size:10px}
+ #hx-guide {min-width:94px;font-size:12px}
+ #hx-reverse span,.hx-helm:has(#hx-reverse:not([hidden])) #hx-leave span {display:none}
+ #hx-leave span {font-size:9px}
+ .hx-readings {padding:0 1px}
+}
+@media (max-width:412px) {
+ .hx-helm button {padding:0 4px}
+ #hx-guide {flex-direction:column;gap:3px;min-width:74px;font-size:11px}
+ #hx-leave span,#hx-cockpit span {display:none}
+ .hx-readings,#hx-progress {font-size:10px}
+ .hx-readouts {padding:2px 6px 6px}
+}
+@media (max-width:368px) {
+ .hx-helm {gap:1px}
+ .hx-helm button {min-width:37px}
+ .hx-helm button:not(#hx-guide) span {display:none}
+ .hx-world {font-size:14px;gap:4px}
+ .hx-world img {width:23px;height:23px}
+ .hx-readings,#hx-progress {font-size:9.5px}
+ .hx-readings {gap:6px}
+}
+@media (max-height:520px) and (orientation:landscape) {
+ .hx-readouts {
+  top:calc(var(--top) + var(--header));
+  width:min(345px,61vw);
+  padding:0 8px 4px;
+  gap:0
+ }
+ .hx-world img {width:23px;height:23px}
+ .hx-path {min-height:31px;padding:1px 2px}
+ .hx-readings,#hx-progress {font-size:10px}
+ .hx-helm {width:min(496px,calc(100% - 208px - var(--left) - var(--right)))}
+ .hx-helm button {padding:0 4px}
+ .hx-helm button:not(#hx-guide) span {display:none}
+ #hx-guide {min-width:105px}
+ body.hx-inflight #hud :is(#stick,#touch-thrust) {bottom:var(--foot)}
+ body.hx-inflight #hud #rolls {bottom:calc(var(--foot) + 88px);left:calc(var(--left) + 46px);gap:4px}
+ body.hx-inflight #hud #rolls button {width:36px;height:36px}
+}
+@media (max-height:520px) and (max-width:560px) and (orientation:landscape) {
+ .hx-helm {width:calc(100% - var(--left) - var(--right) - 154px);padding:3px}
+ .hx-helm button {min-width:33px;padding:0}
+ #hx-guide {min-width:55px;flex-direction:column;gap:3px}
+ #hx-guide span {font-size:9px}
+ body.hx-inflight #hud #stick,body.hx-inflight #hud #touch-thrust button {width:62px;height:62px;left:var(--left)}
+}
+@media (max-height:520px) and (max-width:449px) and (orientation:landscape) {
+ .hx-helm{width:calc(100% - var(--left) - var(--right) - 136px);gap:1px}
+ .hx-helm button{min-width:30px}
+}
+/* Leave the in-cabin flight instruments legible when the HUD is on. */
+body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) #shading {
+ background:linear-gradient(to bottom,#01050ada,transparent 19%,transparent 90%,#01050a36)
+}
+@media (orientation:portrait) and (pointer:coarse) {
+ body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) #hud :is(#stick,#touch-thrust) {bottom:27.5dvh}
+ body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) #hud #rolls {bottom:28.2dvh}
+}
+@media (pointer:fine) and (min-width:761px) and (min-height:521px) {
+ body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) .hx-readouts {
+  top:calc(var(--top) + var(--header) + 1px);
+  bottom:auto
+ }
+ body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) .hx-helm {
+  top:calc(var(--top) + var(--header) + 65px);
+  bottom:auto
+ }
+}
+@media (max-width:1080px) {
+ body.hx-inflight:has(#hx-cockpit[aria-pressed=true]) #met {display:none}
+}
+/* A route may join two multi-word Imperial names. Preserve space for the
+   moving progress marker between the worlds, even on narrow viewports. */
+.hx-world {min-width:0;max-width:43%;white-space:normal;line-height:1.2}
+.hx-world b {min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.hx-world img {flex:none}
+.hx-route-line {min-width:34px}
+.hx-world:first-child{text-align:left}
+.hx-world:last-child{text-align:right}
+#hx-beacon{max-width:217px}
+#hx-beacon button:first-child{min-width:0}
+#hx-range{white-space:normal;overflow-wrap:anywhere}
+#hx-land{color:#ffdcad;background:#5d432c8a}
+/* On Imperial arrival the next forward action is to land. Keep positions
+   stable as the gate releases the ship, including under a held thumb. */
+.hx-arrival #hx-guide{color:#ffdcad;background:#5d432c8a;font-weight:550}
+#hx-flight.hx-arrival #hx-land{
+ background:linear-gradient(#f4cd94,#dbad6d);
+ color:#211813;
+ font-weight:650;
+ flex-grow:1.55
+}
+.hx-arrival #hx-land svg{color:inherit}
+@media(hover:hover){
+ .hx-arrival #hx-land:hover{filter:brightness(1.11)}
+}
+@media(max-width:686px),(max-height:520px){
+ .hx-long .hx-path{gap:10px}
+ .hx-long .hx-world{max-width:40%;font-size:13px}
+ .hx-long .hx-world img{width:22px;height:22px}
+ #hx-progress{white-space:normal}
+ #hx-motion{flex:none}
+}
+@media(max-width:390px),(max-height:520px) and (orientation:landscape){
+ .hx-long .hx-world{font-size:12px;max-width:41%}
+ .hx-long .hx-world img{display:none}
+ .hx-helm #hx-land{display:flex;flex-direction:column;gap:3px}
+ .hx-helm button#hx-land span{display:inline;font-size:10px}
+}

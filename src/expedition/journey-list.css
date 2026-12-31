@@ -1,0 +1,84 @@
+/* Journey cards share the same silhouettes and controls as Explore. */
+.ex-quick,.ex-trips,.ex-worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ex-quick{margin:14px 0}
+#expedition .ex-quick .ex-card{margin:0;min-height:clamp(142px,15vw,184px);padding:35px 17px 17px;justify-content:end;aspect-ratio:auto}
+#expedition .ex-quick .ex-launch:before{width:100%;background-position:66% 40%}
+#expedition .ex-quick .ex-launch:after,#expedition .ex-trip:after{width:100%;background:linear-gradient(0deg,#020b16 0%,#030e1bd9 26%,#03101a08 85%)}
+#expedition .ex-trip{aspect-ratio:auto;gap:6px;min-height:clamp(218px,22vw,260px);padding:55px 20px 20px}
+.ex-trip:before{display:none}
+.ex-trip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#expedition .ex-trip small,#expedition .ex-quick .ex-launch small{color:#b6eafb;text-transform:uppercase;letter-spacing:.1em;line-height:1.55;text-shadow:0 1px 3px #010812}
+#expedition .ex-trip span{font-size:13px;font-weight:450;line-height:1.46;color:#d4e1ee}
+#expedition .ex-trip strong{white-space:normal;text-wrap:balance;color:white}
+#expedition .ex-search-link{background:#102030;border:1px solid #273c4f;border-radius:12px}
+#expedition .ex-search-link .icon:first-child{color:var(--blue)}
+#expedition .ex-trip-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#b8d7e4}
+.ex-trip-heading+.ex-title{display:flex;align-items:end;justify-content:space-between;gap:14px}
+#ex-find-trip,#ex-find-trip button,.ex-world,.ex-destination,.ex-fly{display:flex;align-items:center}
+#ex-find-trip{gap:10px;padding:0 3px 0 16px;margin:0 0 20px;background:#0e1b29;border:1px solid #32465a;border-radius:12px;color:var(--blue)}
+#ex-find-trip:focus-within{border-color:var(--blue)}
+#ex-find-trip input{min-width:0;flex:1;background:transparent;color:var(--ice);outline:0;border:0;height:48px;font:inherit;font-size:16px}
+#ex-find-trip input::placeholder{color:#9baec0}
+#ex-find-trip input::-webkit-search-cancel-button{display:none;-webkit-appearance:none;appearance:none}
+#ex-find-trip button{width:42px;height:42px;justify-content:center;border-radius:9px}
+#ex-trip-results [role=status]{font-size:13px;color:#b2ccdb;text-align:right}
+.ex-worlds{gap:10px;content-visibility:auto}
+.ex-world{background:#0e1925;border:1px solid var(--line);border-radius:11px;padding-right:10px;gap:4px;content-visibility:auto;contain-intrinsic-size:auto 78px}
+#expedition .ex-destination{flex:1;min-width:0;gap:12px;justify-content:start;padding:12px 6px 12px 12px;border-radius:10px;white-space:normal;align-self:stretch}
+.ex-destination img,.ex-destination .icon,#ex-find-trip .icon{flex:none}
+.ex-destination span{display:grid;gap:3px;flex:1;min-width:0}
+#expedition .ex-destination strong{font-size:15px;line-height:1.25;color:#eff8ff}
+#expedition .ex-destination em{font-size:12px;line-height:1.36;overflow-wrap:anywhere}
+.ex-destination .icon{color:#839caf}
+#expedition .ex-fly{gap:3px;border:1px solid #8cc4dc30;background:#19314599;border-radius:8px;min-height:43px;padding:4px 11px;font-size:13px;font-weight:600;color:#b8ecfc}
+#expedition .ex-search-link:hover,#expedition .ex-fly:hover{background:#203447}
+@media(min-width:761px){
+ #expedition .ex-trips .ex-card:only-child{grid-column:1/-1;min-height:188px;padding:20px 30px}
+ #expedition .ex-trips .ex-card:only-child img{object-position:center 55%}
+ #expedition .ex-trips .ex-card:only-child:after{background:linear-gradient(90deg,#050e19 0%,#051020cc 32%,#0510201a 88%)}
+ #expedition .ex-trips .ex-card:only-child span{max-width:44ch}
+}
+@media(max-width:1050px){
+ .ex-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ex-quick,.ex-trips{gap:10px}
+ #expedition .ex-trip{padding:42px 14px 14px}
+ #expedition .ex-trip span{font-size:12px}
+ .ex-trip-heading+.ex-title{display:grid;gap:8px}
+}
+@media(max-width:760px){
+ .ex-trips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #expedition .ex-quick .ex-card{padding:44px 12px 13px}
+ #expedition .ex-quick .ex-card small{letter-spacing:.06em;font-size:9.5px}
+ #expedition .ex-destination{gap:8px;padding-left:9px}
+ .ex-destination img{width:38px;height:38px}
+ #expedition .ex-fly{padding:4px 9px}
+}
+@media(max-width:635px){
+ .ex-worlds{grid-template-columns:minmax(0,1fr)}
+ .ex-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #expedition .ex-quick .ex-card:last-child:nth-child(odd),#expedition .ex-quick .ex-launch{grid-column:span 2}
+ #expedition .ex-quick .ex-launch~.ex-card:last-child:nth-child(odd){grid-column:auto}
+ #expedition .ex-quick .ex-card{min-height:144px}
+ #expedition .ex-quick .ex-launch{min-height:100px;padding:12px 15px;gap:4px}
+ #expedition .ex-quick .ex-launch:before,#expedition .ex-quick .ex-launch:after{width:58%}
+ #expedition .ex-quick .ex-launch:after{background:linear-gradient(90deg,#0f1b28 0%,#0f1b28a8 16%,transparent 90%)}
+ #expedition .ex-quick .ex-card small{font-size:10px}
+ #ex-trip-results [role=status]{font-size:12px}
+}
+@media(max-width:500px){
+ .ex-trips{grid-template-columns:minmax(0,1fr)}
+ #expedition .ex-trips .ex-card{min-height:147px;gap:4px;padding-top:38px}
+ #expedition .ex-trip:after{background:linear-gradient(0deg,#020b16 0%,#030e1bd9 44%,#03101a1a 92%)}
+ #expedition .ex-trips .ex-card small{letter-spacing:.06em}
+ #ex-find-trip{gap:8px;padding-left:11px}
+ #ex-find-trip input::placeholder{font-size:14px}
+}
+#ex-find-trip [data-ex=jump-sites]{width:auto;padding:0 6px;font-size:12px;font-weight:550;gap:4px;color:var(--blue)}
+#ex-find-trip button:hover{background:#203447}
+.ex-trip-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:10px}
+.ex-trip-plans:empty{display:none}
+.ex-trips:not([hidden])+.ex-trip-plans{margin-top:13px}
+#expedition .ex-trip-plans button{gap:12px;padding:13px 15px;border-radius:12px;background:#102131;border:1px solid #253e53}
+#expedition .ex-trip-plans button:hover{background:#1b344c}
+#expedition .ex-trip-plans small{color:#abd9e9;letter-spacing:.07em}
+.ex-trip-plans .flight-badge{width:45px;height:45px;flex-shrink:0}

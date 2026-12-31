@@ -1,0 +1,59 @@
+#voice-access{
+ width:min(440px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 26px - var(--top) - env(safe-area-inset-bottom,0px));
+ padding:23px;border:1px solid #a7dcf73d;border-radius:20px;margin:auto;
+ background:radial-gradient(460px 240px at 13% -30px,#1c3d53a6,transparent),linear-gradient(145deg,#102334,#0b1725 48%,#0b1421);color:var(--white);
+ box-shadow:0 28px 80px #000b;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#voice-access::backdrop{background:#010610ac;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#voice-access header{display:flex;align-items:center;gap:12px}
+#voice-access .voice-symbol{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:var(--blue);background:#82ebff12;border:1px solid #80d7f235}
+#voice-access header small{font-weight:600;letter-spacing:1.75px;font-size:10px;color:var(--blue);text-transform:uppercase}
+#voice-title{font:600 23px/1.2 Space,sans-serif;letter-spacing:-.7px;margin:2px 0 0}
+#voice-access .tool{width:42px;height:42px;flex-shrink:0;color:var(--sub)}
+#voice-close{margin:-7px -8px 0 auto}
+#voice-access p{margin:16px 0;font-size:13px;line-height:1.52;color:#c4d2e0;text-wrap:pretty}
+#voice-access label{display:block;color:#e3edf6;font-weight:550;font-size:13px;line-height:1.45;margin:12px 0 7px}
+#voice-access .voice-secret input{width:100%;min-width:0;height:46px;border-radius:9px;padding:0 44px 0 12px;border:1px solid #bddcff43;background:#030d18;color:#fff;font-size:16px}
+#voice-access .voice-secret input::placeholder{font-size:13px;color:#92a6ba}
+#voice-access .voice-secret,#voice-key-entry{position:relative}
+#voice-access .voice-secret .tool{position:absolute;top:2px;right:2px}
+#voice-key-entry a{position:absolute;top:-7px;right:0;font-size:12px;font-weight:500;line-height:32px;text-decoration:none}
+#voice-key-entry a:hover,#voice-key-entry a:focus-visible{text-decoration:underline}
+#voice-access .voice-options{margin:10px 0 7px}
+#voice-access .voice-options label{display:flex;align-items:center;gap:10px;margin:0;font-weight:450;min-height:38px;cursor:pointer}
+#voice-access .voice-options input{width:17px;height:17px;margin:0;flex-shrink:0;cursor:pointer}
+#voice-encryption .voice-field:first-child label{margin-top:5px}
+#voice-access .voice-hint{margin:10px 0 16px;padding:10px 12px;background:#74c6ed0c;border:1px solid #74c6ed28;border-radius:9px;font-size:12.5px;line-height:1.45;color:#c2d9ea}
+#voice-access .voice-risk{color:#ffd7a3;background:#ffa7660d;border-color:#ffc07e38}
+#voice-access .voice-buttons{display:grid;gap:10px;grid-template-columns:1fr 1.36fr;align-items:center}
+#voice-access .voice-buttons button{padding-inline:7px;white-space:normal;line-height:1.25;min-width:0}
+#voice-access .voice-valid{color:var(--green);font-weight:550;display:flex;align-items:center;gap:8px;margin-bottom:0}
+#voice-access .voice-link{font-size:12.5px;font-weight:500;color:#ffb7a8;min-height:41px;margin:5px 0 -7px}
+#voice-access .voice-buttons .voice-link{margin:0;padding:0;gap:5px}
+#voice-change{width:100%;margin-bottom:10px}
+#voice-access #voice-error{color:#ffb7a8;margin:15px 0 0;font-weight:510}
+@media(max-width:365px),(max-height:590px){
+ #voice-access{padding:16px;width:min(440px,calc(100vw - 18px))}
+ #voice-access header{gap:9px}
+ #voice-access p{margin:11px 0;font-size:12.5px}
+ #voice-access label{margin:10px 0 5px}
+ #voice-access .voice-hint{margin:8px 0 12px;font-size:12px}
+ #voice-access .voice-options label{min-height:35px;font-size:12.5px}
+ #voice-access .voice-buttons button{font-size:12.5px}
+ #voice-access .voice-buttons .voice-link{font-size:12px}
+ #voice-access .voice-symbol{height:36px;width:36px;border-radius:11px}
+ #voice-title{font-size:20px}
+}
+@media(orientation:landscape) and (max-height:495px) and (min-width:530px){
+ #voice-access{width:min(650px,calc(100vw - 42px));max-height:calc(100dvh - 16px)}
+ #voice-key-form{display:grid;grid-template-columns:1fr 1.08fr;gap:0 14px;align-items:center}
+ #voice-key-form>p:first-child,#voice-encryption{grid-column:span 2}
+ #voice-key-form .voice-field label{margin-top:0}
+ #voice-key-form .voice-options{margin:0}
+ #voice-key-form .voice-hint{margin:9px 0 0;font-size:11.5px}
+ #voice-encryption{display:grid;grid-template-columns:1fr 1.08fr;gap:14px;margin-top:8px}
+ #voice-encryption .voice-field:first-child label{margin-top:0}
+ #voice-key-form .voice-buttons{margin-top:9px}
+ #voice-key-form>.voice-valid{grid-column:1;grid-row:2;align-self:start;margin:5px 0 0}
+ #voice-key-form>#voice-remove{grid-column:1;grid-row:2;align-self:end;justify-self:start;margin:0}
+}

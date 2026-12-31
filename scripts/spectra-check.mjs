@@ -1,0 +1,65 @@
+import {pilot} from './browser.mjs'
+import {mkdirSync,readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const mobile=process.env.MOBILE==='1',local=process.env.PUBLIC!=='1'
+const output='spectra/'+(mobile?'phone':'desktop')+(process.env.TEST_ENGINE==='webkit'?'-webkit':'')+(local?'':'-public')
+mkdirSync('checks/spectra',{recursive:true})
+const size=mobile?{width:390,height:844}:{width:1400,height:960}
+const {p,errors,browser,base,shot}=await pilot({...size,touch:mobile,local,quality:'low'})
+const tap=async s=>{
+ if(process.env.DEBUG_SP)console.log(new Date().toISOString(),s,await p.locator(s).first().boundingBox())
+ return p.locator(s).first()[mobile?'tap':'click']({timeout:100000})
+}
+const pick=key=>tap('[data-ex="'+key+'"]')
+const transit=async n=>pick('sp/n'+n)
+const names=()=>p.locator('#sp-target').evaluate(el=>({target:el.value,name:el.selectedOptions[0].label}))
+const inspect=()=>p.evaluate(()=>{
+ const main=document.querySelector('#expedition main')
+ return [main.scrollWidth-main.clientWidth,...[...main.querySelectorAll('.sp button,.sp-result,.sp-grid,.sp-tune,.sp-bands,.sp footer,.sp-caption,.sp-main header')].map(e=>e.scrollWidth-e.clientWidth)].filter(x=>x>2)
+})
+try{
+ if(local)await p.addInitScript(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='animate'?0:raf(fn)})
+ await p.goto(base+'?spectrum=earth',{waitUntil:'domcontentloaded'})
+ await p.waitForSelector('#sp-chart');await p.waitForSelector('#boot',{state:'detached'})
+ assert.equal((await names()).target,'earth')
+ await p.evaluate(()=>document.fonts.ready)
+ if(process.env.DEBUG_SP)await shot(output+'-first')
+ await transit(64)
+ assert.equal(await p.locator('.sp-good').count(),4)
+ await pick('sp/g1')
+ assert.equal(await p.locator('#sp-lambda').textContent(),'0.76 µm')
+ await p.evaluate(()=>document.querySelector('#expedition main').scrollTop=0)
+ await shot(output+'-earth')
+ await transit(1)
+ assert.ok(await p.locator('.sp-good').count()<4)
+ await pick('sp/curve')
+ await pick('sp/clear')
+ assert.equal(await p.locator('[data-ex="sp/clear"]').getAttribute('aria-pressed'),'true')
+ await p.locator('#sp-target').selectOption('mw29w4')
+ await transit(16)
+ assert.match(await p.locator('.sp-result p').textContent(),/breakdown|splitting/)
+ await p.locator('#sp-target').selectOption('mw67w3')
+ assert.match(await p.locator('.sp-result p').textContent(),/biosignature/)
+ await pick('sp/g2')
+ await pick('sp/curve')
+ await p.evaluate(()=>document.querySelector('#expedition main').scrollTop=0)
+ await shot(output+'-viaden')
+ const band=p.locator('#sp-chart')
+ const box=await band.boundingBox()
+ await p.mouse.click(box.x+box.width*.3,box.y+box.height*.52)
+ assert.notEqual(await p.locator('#sp-lambda').textContent(),'3.32 µm')
+ await pick('sp/save')
+ await p.waitForSelector('#ex-alert')
+ const [file]=await Promise.all([p.waitForEvent('download'),pick('sp/csv')])
+ const rows=readFileSync(await file.path(),'utf8').trim().split(/\r?\n/)
+ assert.equal(rows.length,232);assert.ok(rows[1].startsWith('mw67w3,nominal,16,0.60,'))
+ assert.ok(!rows.some(r=>/NaN|undefined|Infinity/.test(r)))
+ for(const [w,h] of [[320,568],[375,630],[390,844],[430,934],[594,360],[720,450],[821,960],[899,550],[1024,728],[1140,700],[1400,920]]){
+  await p.setViewportSize({width:w,height:h})
+  assert.deepEqual(await inspect(),[],w+' pixels')
+ }
+ await p.setViewportSize(size);await pick('sp-route')
+ await p.waitForFunction(()=>!document.querySelector('#expedition').open&&document.body.innerText.includes('Viaden d'))
+ console.log('Spectrum, band comparison, 11 widths, CSV, observation and route review passed',await p.title())
+ assert.deepEqual(errors,[])
+} finally{await browser.close()}

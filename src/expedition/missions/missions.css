@@ -1,0 +1,76 @@
+#view-switch button[data-progress]{position:relative;color:var(--blue)}
+#view-switch button[data-progress]::after{content:attr(data-progress);display:grid;place-items:center;position:absolute;right:-5px;top:-6px;background:#95eafb;color:#021320;padding:1px 5px;border-radius:20px;font:600 10px/14px var(--mono);pointer-events:none}
+#expedition .ms-sign{width:100%;margin-bottom:20px;justify-content:flex-start;gap:16px;background:linear-gradient(100deg,#123049bf,#142231);padding:16px 21px;color:var(--ice);border:1px solid #3a6176a8;border-radius:13px}
+#expedition .ms-sign span{display:grid;gap:3px}
+#expedition .ms-sign small,#expedition .ms-top small{color:#98d9ea}
+#expedition .ms-sign b{font:550 20px/1.2 Space,sans-serif;letter-spacing:-.4px}
+#expedition .ms-sign em{margin-left:auto;color:var(--ice);font-weight:500;white-space:nowrap}
+.ms-sign .flight-badge{width:48px;height:auto;flex-shrink:0}
+.ms-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:23px}
+#expedition .ms-top+.ex-title p{max-width:670px;margin-top:12px}
+.ms-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#expedition .ms-catalog button{background:#0e1a26;display:block;position:relative;overflow:hidden;border-radius:17px;border:1px solid #283746;min-width:0}
+.ms-catalog img,.ms-plate img{display:block;width:100%;aspect-ratio:2.08;object-fit:cover;background:radial-gradient(ellipse at 70% 70%,#102334,#05090e 76%)}
+.ms-catalog button>div,.ms-brief header{display:flex;gap:14px;align-items:center}
+.ms-catalog button>div{padding:18px 17px}
+#expedition .ms-catalog button>div span{display:grid;gap:3px}
+.ms-catalog button>div>.icon{margin-left:auto;color:var(--accent)}
+.ms-catalog .flight-badge{width:49px;height:49px;flex-shrink:0}
+#expedition .ms-catalog strong{font:580 clamp(18px,1.66vw,22px)/1.2 Space,sans-serif;letter-spacing:-.025em}
+#expedition .ms-catalog em{font-size:13px}
+#expedition .ms-catalog small,#expedition .ms-brief small{color:var(--accent)}
+#expedition .ms-complete{padding:3px;color:#0c1a28;background:var(--accent);border-radius:50%}
+.ms-brief{display:grid;grid-template-columns:1.04fr 1fr;gap:34px;align-items:start}
+.ms-brief header{gap:20px;min-height:84px}
+.ms-brief .flight-badge{width:78px;height:78px;flex-shrink:0}
+#expedition .ms-brief h2{font-size:clamp(34px,3.8vw,52px);margin-top:5px}
+#expedition .ms-brief p{font-size:15px;line-height:1.57}
+.ms-plate{border-radius:15px;overflow:hidden;margin:22px 0 16px}
+.ms-plate img{aspect-ratio:2.24}
+.ms-goal{padding:clamp(22px,2.4vw,36px);background:#101f2e;border-radius:15px;border:1px solid #213549}
+#expedition .ms-goal h3{margin:13px 0;font-size:clamp(26px,2.6vw,36px)}
+#expedition .ms-goal p{color:#d1dce7}
+#expedition .ms-info{margin:18px 0;font-size:13px}
+.ms-steps{border:1px solid #223140;overflow:hidden;border-radius:14px;background:#0d1925}
+.ms-steps>div{display:flex;align-items:flex-start;padding:21px 23px;gap:19px}
+.ms-steps>div+div{border-top:1px solid #223140}
+.ms-steps b{display:grid;place-items:center;border:1px solid #4a6577;color:#9eb3c5;width:34px;height:34px;flex-shrink:0;border-radius:50%;font:500 13px var(--mono)}
+.ms-steps .ms-done b,.ms-steps .ms-here b{background:#193644;color:var(--blue);border-color:#457481}
+.ms-steps .ms-here{background:#7edcff0d}
+.ms-steps .ms-here strong{color:var(--blue)}
+.ms-steps em{display:block;margin-top:5px}
+#expedition .ms-steps strong{font-size:17px}
+#expedition .ms-done em{font:500 13px/1.5 var(--mono);color:#abddde}
+@media(min-width:1051px){
+ #expedition .ms-catalog button:hover,#expedition .ms-sign:hover{background:#172a3d;border-color:#6297b0}
+}
+@media(max-width:1050px){
+ .ms-catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .ms-brief{gap:22px}
+}
+@media(max-width:760px){
+ .ms-brief{grid-template-columns:1fr;gap:12px}
+ .ms-brief header{gap:12px;min-height:auto}
+ .ms-brief .flight-badge{width:52px;height:52px}
+ #expedition .ms-brief h2{font-size:29px}
+ .ms-plate{margin:16px 0 12px}
+ .ms-plate img{max-height:202px}
+ #expedition .ms-sign{padding:13px 15px;gap:12px;margin-bottom:15px}
+ #expedition .ms-sign em{display:none}
+ #expedition .ms-sign b{font-size:17px}
+ #expedition .ms-sign small{font-size:9px}
+ .ms-sign .flight-badge{width:39px}
+ .ms-sign .icon:last-child{margin-left:auto}
+ .ms-catalog button>div{padding:12px;gap:10px}
+ .ms-catalog .flight-badge{width:38px;height:38px}
+ .ms-steps>div{padding:16px;gap:13px}
+ #expedition .ms-goal p,#expedition .ms-brief p{font-size:14px}
+ .ms-top{margin-bottom:16px}
+}
+@media(max-width:615px){
+ .ms-catalog{grid-template-columns:1fr}
+ .ms-catalog img{aspect-ratio:2.52}
+ .ms-catalog .flight-badge{width:46px;height:46px}
+ #expedition .ms-top small{font-size:9px;letter-spacing:.08em}
+ .ms-goal{padding:18px}
+}

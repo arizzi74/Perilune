@@ -1,0 +1,137 @@
+import '../scripts/terrain'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Flight} from '../src/sim/flight'
+import {forecast} from '../src/sim/forecast'
+import {B,all} from '../src/sim/world'
+function finish(f:Flight){
+ assert.ok(f.ap,f.events[0]?.text)
+ for(let tick=0;tick<3900&&f.ap;tick++)f.advance(.143)
+ assert.ok(!f.ap&&!f.s.destroyed,f.guidance?.label||f.s.destroyed)
+}
+test('Packed ephemeris and vehicle state retain precision across the rolling boundary',()=>{
+ const f=new Flight('io')
+ f.setRate(2000)
+ for(let i=0;i<195;i++)f.advance(.213)
+ assert.ok(f.time>720*60)
+ const state=structuredClone(f.snapshot()),b=Flight.branch(state)
+ assert.ok(b.d.n.distanceTo(f.d.n)<1e-12)
+ assert.ok(b.s.p.distanceTo(f.s.p)<1e-7)
+ for(const id of all){
+  const one=f.e.predict(id,f.time+12345),two=b.e.predict(id,b.time+12345)
+  assert.ok(one.p.distanceTo(two.p)<1e-5)
+  assert.ok(one.v.distanceTo(two.v)<1e-6)
+ }
+})
+test('A transfer forecast traces a path and has no effect on the flight',()=>{
+ const f=new Flight()
+ const seed=f.snapshot()
+ const plan=forecast({seed,course:{mode:'transfer',target:'moon',km:100},trajectory:true})
+ assert.ok(plan.path.length>200)
+ assert.equal(plan.origin,'earth')
+ assert.equal(plan.error,'')
+ assert.ok(plan.end>3*86400)
+ assert.ok(plan.fuel>3800&&plan.fuel<4300)
+ assert.deepEqual(f.snapshot(),seed)
+ assert.ok(!f.ap)
+ f.navigate('transfer','moon',100)
+ finish(f)
+ assert.ok(Math.abs(f.time-plan.end)<.01)
+ assert.ok(Math.abs(f.s.deltaV-plan.remaining)<1)
+ assert.equal(f.d.id,'moon')
+})
+test('Insufficient propellant cancels a landing request before any burn',()=>{
+ const f=new Flight('io')
+ f.navigate('transfer','ganymede')
+ finish(f)
+ const state=f.snapshot()
+ const plan=forecast({seed:state,course:{mode:'land',target:'ganymede',km:180},trajectory:false})
+ assert.match(plan.error,/propellant/i)
+ assert.match(f.navigate('land','ganymede'),/propellant/)
+ assert.deepEqual(f.snapshot(),state)
+ assert.ok(!f.ap)
+})
+test('Lunar capture works well above the initial targeting gate and supports descent',()=>{
+ const f=new Flight()
+ f.navigate('transfer','moon',28000);finish(f)
+ assert.ok(Math.abs(f.d.alt-28000e3)<1800)
+ const plan=forecast({seed:f.snapshot(),course:{mode:'land',target:'moon',km:100},trajectory:false})
+ assert.match(plan.advisory,/launch/)
+ f.navigate('land','moon');finish(f)
+ assert.ok(f.s.onGround&&f.lastContact<1.1)
+ const surface=f.snapshot()
+ assert.match(f.navigate('launch','moon'),/propellant/)
+ assert.deepEqual(f.snapshot(),surface)
+})
+test('Lowering first enables controlled descents from high Galilean orbits',()=>{
+ for(const id of ['io','europa','ganymede','callisto'] as const){
+  const f=new Flight('io')
+  f.navigate('warp',id,(B[id].soi*.41-B[id].r)/1e3)
+  finish(f)
+  f.navigate('land',id);finish(f)
+  assert.ok(f.s.onGround)
+  assert.ok(f.lastContact<1.2)
+ }
+})
+test('An intentionally terminal Jupiter entry is valid in a forecast',()=>{
+ const f=new Flight('io')
+ const plan=forecast({seed:f.snapshot(),course:{mode:'entry',target:'jupiter',km:4800},trajectory:false})
+ assert.equal(plan.error,'')
+ assert.ok(plan.peakLoad>10&&plan.remaining>0)
+})
+
+test('Surface to surface navigation includes launch, warns about the reserve and lands at Europa',()=>{
+ const f=new Flight('io')
+ f.navigate('land','io');finish(f)
+ const state=f.snapshot()
+ const plan=forecast({seed:state,course:{mode:'land',target:'europa',km:140},trajectory:false})
+ assert.equal(plan.error,'')
+ assert.match(plan.advisory,/launch/)
+ const msg=f.navigate('land','europa')
+ assert.match(msg,/Launching from Io for Europa/)
+ assert.equal(f.pending?.target,'europa')
+ assert.equal(f.guidance?.mode,'launch')
+ finish(f)
+ assert.ok(f.s.onGround&&f.d.id==='europa'&&f.lastContact<1.1)
+ assert.equal(f.pending,undefined)
+ assert.ok(Math.abs(f.s.deltaV-plan.remaining)<1)
+ assert.ok(f.s.deltaV<800&&f.s.deltaV>300)
+ const end=f.snapshot()
+ assert.match(f.navigate('orbit','io'),/propellant/)
+ assert.deepEqual(f.snapshot(),end)
+})
+test('Unsafe conventional departure keeps the ship on the ground, and abort clears a queued arrival',()=>{
+ const f=new Flight('io')
+ f.navigate('land','io');finish(f)
+ const state=f.snapshot()
+ assert.match(f.navigate('transfer','ganymede'),/Δv|propellant/)
+ assert.deepEqual(f.snapshot(),state)
+ assert.ok(!f.ap)
+ f.navigate('orbit','europa',240)
+ assert.equal(f.pending?.km,240)
+ f.cancel()
+ assert.equal(f.pending,undefined)
+ f.navigate('launch','io')
+ finish(f)
+ assert.equal(f.d.id,'io')
+ assert.ok(Math.abs(f.d.alt/1000-130)<.2)
+})
+test('A direct return from the lunar surface goes through a powered launch and Earth entry',()=>{
+ const f=new Flight('moon')
+ f.navigate('land','moon');finish(f)
+ f.navigate('return','earth')
+ assert.equal(f.pending?.mode,'return')
+ let lastTime=f.time
+ for(let i=0;i<3200&&f.ap;i++){
+  f.advance(.144)
+  assert.ok(f.time>=lastTime)
+  lastTime=f.time
+  assert.ok(!f.jump)
+ }
+ assert.ok(f.s.onGround&&!f.s.destroyed)
+ assert.equal(f.d.id,'earth')
+ assert.ok(f.s.peakG>3)
+ const state=f.snapshot()
+ assert.match(f.navigate('orbit','moon'),/Earth recovery/)
+ assert.deepEqual(f.snapshot(),state)
+})

@@ -1,0 +1,25 @@
+#app-install{
+ border-radius:17px;border:1px solid #78c5f03a;overflow:hidden;
+ background:radial-gradient(ellipse at 2% 20%,#105a8b52,transparent 58%),linear-gradient(112deg,#11233988,#0e1a2c94);
+ color:#f0f7ff
+}
+#app-install summary{display:flex;align-items:center;gap:13px;cursor:pointer;list-style:none;padding:12px 14px}
+#app-install summary::-webkit-details-marker{display:none}
+#app-install summary:hover{background:#75d7ff0b}
+#app-install summary:focus-visible{outline:2px solid #98e3ff;outline-offset:-3px;border-radius:15px}
+#app-install summary img{border-radius:12px;box-shadow:0 2px 6px #0005,0 0 0 1px #98dcff38;flex-shrink:0}
+#app-install summary>span{display:grid;gap:4px;flex:auto;min-width:0}
+#app-install summary strong{font:600 15px/1.26 Inter,sans-serif}
+#install-status{font:500 12px/1.36 Inter,sans-serif;color:#95dff7}
+#app-install summary .icon{flex-shrink:0;color:#9daebe}
+#app-install[open] summary .icon{transform:rotate(180deg)}
+#app-install .install-copy{padding:0 15px 14px}
+#app-install p{font:400 13px/1.52 Inter,sans-serif;color:#ddeaf4;margin:0}
+#app-install p.install-offline{font-size:12px;color:#b1c2d5;margin-top:10px}
+#app-install p#install-result:not(:empty){margin-top:8px;color:#8ee8ea}
+#app-install .primary{min-height:44px}
+@media(max-width:370px),(max-height:430px){
+ #app-install summary{gap:10px;padding:10px}
+ #app-install summary img{width:39px;height:39px}
+ #app-install summary strong{font-size:14px}
+}
