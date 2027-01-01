@@ -207,11 +207,12 @@ export class InspectionBay{
   scene.add(key,rim,side,pool,new T.HemisphereLight(0xc5e2ff,0x7d89a4,1.32))
   this.started=true
  }
- attach(stage:HTMLElement,id:VehicleId){
+ attach(stage:HTMLElement,id:VehicleId,capsule=false){
   if(!this.started)this.initialize()
   this.stage=stage
   this.mount.add(this.fleet.group)
   this.flight.reset('earth',id)
+  this.flight.seleneLander=capsule
   this.flight.s.q.identity()
   this.testing=false;this.testCoils=false;this.coils=0;this.throttle=0;this.last=0;this.clock=0
   this.reset()
@@ -346,7 +347,7 @@ export class InspectionBay{
   const label=this.stage.querySelector('.bay-label'),tools=this.stage.querySelector('.bay-tools')
   const top=(label?.getBoundingClientRect().bottom??box.top)+4
   const bottom=(tools?.getBoundingClientRect().top??box.bottom)-5
-  const [span,bias]=hangarFit(f.s.vehicle,f.s.gear,this.roll)
+  const [span,bias]=f.seleneLander?[22,0]:hangarFit(f.s.vehicle,f.s.gear,this.roll)
   // The fully inverted PL-01 can extend behind the toolbar in landscape.
   // Reserve the control strip for both orientations at the default zoom.
   const pad=portrait?0:f.s.vehicle==='lyra'?2.8:1.75

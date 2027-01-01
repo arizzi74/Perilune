@@ -23,7 +23,7 @@ try{
   await document.fonts.ready
   const profiles=new Map()
   window.measureBay=(gear,under,render)=>{
-   const w=view,b=w.hangar,id=b.vehicle,cam=b.camera
+   const w=view,b=w.hangar,id=b.flight.seleneLander?'selene':b.vehicle,cam=b.camera
    b.reset();b.rotate(false);b.last=0;b.legs=gear;b.flight.s.gear=gear?1:0
    b.inverted=under;b.roll=under?Math.PI:0
    if(render)w.inspect(performance.now())
@@ -32,7 +32,7 @@ try{
    if(!profiles.has(key)){
     b.scene.updateMatrixWorld(true)
     const points=new Map(),unmount=b.mount.matrixWorld.clone().invert()
-    w.fleet.model(id).group.traverseVisible(mesh=>{
+    w.fleet.model(b.vehicle,b.flight.seleneLander).group.traverseVisible(mesh=>{
      if(!mesh.isMesh||mesh.material.transparent)return
      const m=unmount.clone().multiply(mesh.matrixWorld),pos=mesh.geometry.attributes.position
      const pt=mesh.position.clone()
@@ -67,7 +67,7 @@ try{
   return Array.from(document.querySelectorAll('#fleet-select option'),o=>o.value)
  })
  const fleet=await p.evaluate(async()=>Array.from((await import('/space/src/sim/vehicles.ts')).vehicleIds))
- assert.deepEqual(ids.slice().sort(),fleet.sort())
+ assert.deepEqual(ids.slice().sort(),[...fleet,'selene'].sort())
  const bad=[]
  let total=0
  for(const [width,height] of sizes){

@@ -10,6 +10,7 @@ export function knownVehicle(id:unknown):id is VehicleId{
 }
 export function startingVehicle(query:string):VehicleId{
  const id=new URLSearchParams(query).get('vehicle')?.toLowerCase()
+ if(capsuleSelected(query))return 'pl01'
  if(knownVehicle(id))return id
  try{
   const saved=localStorage.getItem('perilune.vehicle')
@@ -20,7 +21,14 @@ export function startingVehicle(query:string):VehicleId{
 export const shortVehicle={
  pl01:'PL-01',asterion:'Asterion',enterprise:'Enterprise',ornithopter:'Kite',lighter:'Lighter',ixian:'Courier',aurora:'Aurora',lyra:'Lyra',starship:'Starship',galactica:'Galactica',viper:'Viper',apollo:'Apollo',eagle:'Eagle',shuttle:'Shuttle',dragon:'Dragon',soyuz:'Soyuz',nuclear:'Kestrel',modular:'Meridian'
 } as const
-const fleetOrder=Object.keys(shortVehicle) as VehicleId[]
+type InventoryId=VehicleId|'selene'
+const fleetOrder:InventoryId[]=[...Object.keys(shortVehicle) as VehicleId[],'selene']
+const inventoryName=(id:InventoryId)=>id==='selene'?'Selene capsule':vehicles[id].name
+export function capsuleSelected(query:string){
+ const key=new URLSearchParams(query).get('vehicle')
+ if(key)return key==='selene'
+ try{return localStorage.getItem('perilune.vehicle')==='selene'}catch{return false}
+}
 const manifest={
  ornithopter:{type:'Imperium · Scout',body:'Fly a spacefaring ornithopter over Arrakis. Eight wings beat in dense air and sweep back as the skids settle on the sand.',note:'Fictional performance · Engines cycle the wings. Fold them for a closer look at the hinges.',cap:'Suspensors · Variable sweep'},
  lighter:{type:'Imperium · Freight',body:'Bring six sealed spice holds from orbit to the surface. Deploy the outriggers to shift thrust from the stern to four ventral suspensors.',note:'Fictional performance · Allow room to turn. The loaded hull responds slowly to attitude changes.',cap:'Heavy lift · Powered landing'},
@@ -43,17 +51,17 @@ const manifest={
 }
 const currentBody=(f:Flight):Id=>f.d.id==='sun'?'earth':f.d.id
 const stats=(label:string,value:string,unit:string)=>`<div><small>${label}</small><span>${value} <em>${unit}</em></span></div>`
-function strip(selected:VehicleId){
+function strip(selected:InventoryId){
  const n=fleetOrder.indexOf(selected)
  const page=Math.min(fleetOrder.length-3,Math.floor(n/3)*3)
  const prev=fleetOrder[(n+fleetOrder.length-1)%fleetOrder.length],next=fleetOrder[(n+1)%fleetOrder.length]
  return `<div class="fleet-index">
   <button type="button" aria-label="Previous vehicle" data-action="pick-vehicle/${prev}/previous">${icon('ArrowLeft',16)}</button>
-  <select id="fleet-select" aria-label="All vehicles">${fleetOrder.map((id,i)=>'<option value="'+id+'" '+(id===selected?'selected':'')+'>'+String(i+1).padStart(2,'0')+' · '+vehicles[id].name+'</option>').join('')}</select>
+  <select id="fleet-select" aria-label="All vehicles">${fleetOrder.map((id,i)=>'<option value="'+id+'" '+(id===selected?'selected':'')+'>'+String(i+1).padStart(2,'0')+' · '+inventoryName(id)+'</option>').join('')}</select>
   <button type="button" aria-label="Next vehicle" data-action="pick-vehicle/${next}/next">${icon('ArrowRight',16)}</button>
  </div><div class="fleet-options" role="group" aria-label="Select vehicle">${fleetOrder.slice(page,page+3).map(id=>
- `<button data-action="pick-vehicle/${id}" type="button" aria-label="${vehicles[id].name}" aria-pressed="${id===selected}">
-   <img alt="" src="${import.meta.env.BASE_URL}vehicles/${id}.webp"><span>${shortVehicle[id]}</span>
+ `<button data-action="pick-vehicle/${id}" type="button" aria-label="${inventoryName(id)}" aria-pressed="${id===selected}">
+   <img alt="" src="${import.meta.env.BASE_URL}vehicles/${id}.webp"><span>${id==='selene'?'Selene':shortVehicle[id]}</span>
    ${id===selected?icon('Check',14):''}
   </button>`).join('')}</div>`
 }
@@ -77,15 +85,15 @@ function exampleFlight(f:Flight,id:VehicleId){
   f.d.id==='moon'?['io','Io orbit','Orbit']:['moon','Moon orbit','Orbit']
  return `<button data-action="start/${scenario}" class="secondary example-flight" aria-label="Start ${label}">${icon(symbol,16)}${label}</button>`
 }
-export function vehiclePicker(f:Flight,id:VehicleId){
+export function vehiclePicker(f:Flight,id:VehicleId,capsule=false){
  return `<div class="vehicle-picker">
     <div><small>Vehicle</small><button data-action="hangar">${icon('Rocket',16)}3D hangar ${icon('ChevronRight',15)}</button></div>
-    ${strip(id)}
-    ${id!==f.s.vehicle?launch(f,id):''}
+    ${strip(capsule?'selene':id)}
+    ${id!==f.s.vehicle||capsule!==f.seleneLander?launch(f,id):''}
    </div>`
 }
-export function hangar(f:Flight,id:VehicleId){
- const ship=vehicles[id],copy=manifest[id],selected=fleetOrder.indexOf(id)+1
+export function hangar(f:Flight,id:VehicleId,capsule=false){
+ const ship=vehicles[id],copy=capsule?{type:'Lunar capsule',cap:'Selene · Pad 10B',body:'Fly the tapered PL-01 capsule with four landing legs and a docking seal for the Selene arrivals bridge.',note:'PL-01 flight systems · Lunar configuration'}:manifest[id],selected=fleetOrder.indexOf(capsule?'selene':id)+1
  const inspectionZoom=isDuneVehicle(id)||hasDedicatedDrive(id)||id==='aurora'||id==='lyra'
  const prop=ship.propellant/1000,dv=Math.log1p(ship.propellant/ship.dry)*G0*ship.isp
  return `<div id="hangar-stage" tabindex="0" role="group" aria-label="Rotate the 3D ${ship.name} with the arrow keys. Use plus and minus to zoom.">
@@ -111,11 +119,11 @@ export function hangar(f:Flight,id:VehicleId){
   </div>
   <div class="bay-manifest">
    <div class="bay-details" tabindex="0" role="region" aria-label="Vehicle specifications">
-    ${strip(id)}
+    ${strip(capsule?'selene':id)}
     <div class="bay-heading">
      <small>${copy.cap}</small>
      <button type="button" class="bay-specs" aria-label="Scroll to vehicle specifications" hidden>Specs ${icon('ChevronDown',14)}</button>
-     <h3>${ship.name}</h3>
+     <h3>${capsule?'Selene capsule':ship.name}</h3>
      <p>${copy.body}</p>
     </div>
     <div class="bay-stats">
@@ -131,8 +139,8 @@ export function hangar(f:Flight,id:VehicleId){
    <div class="bay-actions">
     ${launch(f,id)}
     <div class="bay-presets">
-     ${exampleFlight(f,id)}
-     ${id==='starship'?'<button data-action="ascent" class="secondary">'+icon('Rocket',16)+'Launch pad</button>':'<button data-action="scenario" class="secondary">'+icon('Globe',16)+'Other orbits</button>'}
+     ${canLandVehicle(id)?'<button data-action="journey/moonbase" class="secondary example-flight">'+icon('ArrowDownToLine',16)+'Selene descent</button>':exampleFlight(f,id)}
+     ${canLandVehicle(id)&&id!=='starship'&&!capsule?exampleFlight(f,id):id==='starship'?'<button data-action="ascent" class="secondary">'+icon('Rocket',16)+'Launch pad</button>':'<button data-action="scenario" class="secondary">'+icon('Globe',16)+'Other orbits</button>'}
     </div>
     <p>Starting a flight replaces your current flight.</p>
    </div>

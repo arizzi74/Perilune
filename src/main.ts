@@ -15,7 +15,7 @@ import './ui/horizon.css'
 import './ui/frontier.css'
 import './ui/fleet.css'
 import './expedition/expedition.css'
-import {startingVehicle} from './ui/fleet'
+import {startingVehicle,capsuleSelected} from './ui/fleet'
 import {Controls} from './ui/controls'
 import {Hud} from './ui/hud'
 import {stagePort,stageVernii} from './imperium/approach'
@@ -79,6 +79,7 @@ async function initialize(){
  const deep=deepFromQuery(params)
  const selectedVehicle=seed?.vehicle??(deep&&!params.has('vehicle')?'aurora':startingVehicle(location.search))
  const flight=new Flight(seed?.scenario??startingScenario(location.search),selectedVehicle)
+ if(!seed&&!deep&&selectedVehicle==='pl01')flight.seleneLander=capsuleSelected(location.search)
  if(deep)startDeep(flight,deep)
  const dune=params.get('imperium')
  if(!deep&&isImperial(dune)&&!params.has('heighliner')){

@@ -238,8 +238,11 @@ export class Expedition{
   const c=this.controls,{f,hud}=c,rig=hud.view.rig
   if(id==='moonbase'||id==='viper'){
    const links=f.liners.links
+   const picker=c.panels.name==='scenario'||c.panels.name==='hangar'
+   const vehicle=picker?c.panels.previewVehicle:f.s.vehicle
+   const capsule=picker?c.panels.previewCapsule:!f.seleneMission||f.seleneLander
    this.restart(()=>{
-    if(id==='moonbase')f.startSelene()
+    if(id==='moonbase')f.startSelene(vehicle,capsule)
     else{f.reset('earth','galactica');f.launchViper()}
     f.liners.links=links
    })
@@ -369,7 +372,7 @@ export class Expedition{
    return
   }
   if(a==='weather'){c.hud.view.ground.cycleWeather();this.paint(true);this.say(c.hud.view.ground.weatherLabel);return}
-  if(a==='site'){this.restart(()=>placeSite(f,opt));return}
+  if(a==='site'){this.restart(()=>placeSite(f,opt,opt==='moonbase'?f.s.vehicle:'pl01'));return}
   if(a==='board'){
    this.restart(()=>f.reset('moon','galactica'));c.action('eva');return
   }

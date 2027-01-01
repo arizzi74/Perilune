@@ -309,7 +309,7 @@ export class Flight{
  }
  reset(scenario:Scenario='earth',vehicle:VehicleId=this.s.vehicle,epoch=0){
   this.odyssey=undefined
-  this.seleneLander=false
+  this.seleneLander=false;this.seleneMission=false
   this.port=undefined;this.sandStart=undefined
   this.arrakisSite='shield'
   this.liners=new Liners()
@@ -395,19 +395,23 @@ export class Flight{
    'This orbit is too close for '+vehicles[vehicle].name+'. Started in the PL-01.')
  }
  seleneLander=false
- startSelene(){
-  this.reset('moon','pl01')
+ seleneMission=false
+ startSelene(vehicle=this.s.vehicle,capsule=true){
+  this.reset('moon',canLandVehicle(vehicle)?vehicle:'pl01')
+  this.seleneLander=this.s.vehicle==='pl01'&&capsule
   stageFinal(this)
   return this.landAtSelene()
  }
  landAtSelene(){
   const {s,d,e}=this
-  if(s.vehicle!=='pl01')return this.note('Use the PL-01 lunar lander to approach pad 10B.','warn')
+  if(!canLandVehicle(s.vehicle)||s.vehicle==='eagle'&&s.descent)return this.note('Choose a lunar lander such as PL-01 or Eagle with its descent stage.','warn')
   if(s.destroyed||s.onGround||this.port||this.jump||this.plunge||s.station||s.rescue||s.sortie||this.inLiner||this.carrier||
      this.liners.pilot||avionicsDown(s)||!s.deep&&d.alt<d.b.atmos)return this.note('Selene requires a free flight in space.','warn')
   const joinAt=SeleneApproach.acquire(s,d,e)
   const descent=new SeleneApproach(joinAt)
-  if(s.prop<(joinAt!==undefined?9500:28500))return this.note('Refuel before the approach to Selene.','warn')
+  const reserve=joinAt!==undefined?Math.hypot(d.horizontal,d.vr)+1.8*joinAt+30:
+   s.vehicle==='eagle'?2420:s.vehicle==='starship'?2400:2900
+  if(s.deltaV<reserve)return this.note('Refuel before the approach to Selene.','warn')
   if(s.primary==='moon'){
    const g=new Guidance('land','moon',0)
    g.selene=descent;g.enter(s,d,e)
@@ -421,7 +425,7 @@ export class Flight{
    this.guidance.mode='land'
    this.guidance.selene=descent
   }
-  this.seleneLander=true;s.shieldOpen=false
+  this.seleneMission=true;s.shieldOpen=false
   return this.note('Selene Terminal · Cleared to land on 10B','good')
  }
  rebaseOrbit(){

@@ -267,7 +267,7 @@ export class Sound{
   const {s,carrier}=f,{bus,rail,prior}=hardware,t=ctx.currentTime
   const audible=this.enabled&&!still&&!f.jump&&!f.tesseract
   const progress=f.viperLaunchProgress,countdown=f.viperLaunchCountdown
-  const recovering=f.viperReturning,selene=f.seleneLander&&s.vehicle==='pl01'&&s.primary==='moon'
+  const recovering=f.viperReturning,selene=f.seleneMission&&s.primary==='moon'
   const phase=progress===undefined?0:Math.sqrt(progress)
   const running=audible&&progress!==undefined&&countdown===0
   rail.filter.frequency.setTargetAtTime(138+146*phase,t,.077)

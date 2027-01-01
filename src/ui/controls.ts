@@ -412,7 +412,7 @@ export class Controls{
   })
   p.element.addEventListener('change',e=>{
    const el=e.target as HTMLInputElement
-   if(el.id==='fleet-select'&&knownVehicle(el.value)){
+   if(el.id==='fleet-select'&&(el.value==='selene'||knownVehicle(el.value))){
     p.pickVehicle(el.value)
     p.element.querySelector<HTMLSelectElement>('#fleet-select')?.focus({preventScroll:true})
    }
@@ -630,7 +630,7 @@ export class Controls{
   if(a==='preview-vehicle'){
    this.release()
    if(p.name!=='hangar')p.show('hangar')
-   if(knownVehicle(opt))p.pickVehicle(opt)
+   if(opt==='selene'||knownVehicle(opt))p.pickVehicle(opt)
    return
   }
   if(a==='talk'){void computer.toggle();return}
@@ -662,7 +662,7 @@ export class Controls{
   }
   switch(a){
    case 'pick-vehicle':
-    if(knownVehicle(opt))p.pickVehicle(opt)
+    if(opt==='selene'||knownVehicle(opt))p.pickVehicle(opt)
     break
    case 'turntable':hud.view.hangar.rotate(!hud.view.hangar.auto);break
    case 'test-engine':hud.view.hangar.engines();break
@@ -763,7 +763,7 @@ export class Controls{
     break
    }
    case 'start':case 'reset':{
-    if(a==='reset'&&!opt&&f.seleneLander&&f.s.primary==='moon'&&!f.surfaceStart){
+    if(a==='reset'&&!opt&&f.seleneMission&&f.s.primary==='moon'&&!f.surfaceStart){
      this.action('journey/moonbase');break
     }
     if(a==='reset'&&!opt&&f.s.vehicle==='viper'&&f.carrier?.vehicle==='galactica'){
@@ -778,9 +778,11 @@ export class Controls{
     const vehicle=choose?p.previewVehicle:f.s.vehicle
     this.guide(false)
     close();this.release();computer.reset()
+    const capsule=choose?p.previewCapsule:f.seleneLander
     f.reset((opt||f.scenario) as Scenario,vehicle)
+    f.seleneLander=capsule&&f.s.vehicle==='pl01'
     if(choose&&f.s.vehicle===vehicle){
-     try{localStorage.setItem('perilune.vehicle',vehicle)}catch{}
+     try{localStorage.setItem('perilune.vehicle',capsule?'selene':vehicle)}catch{}
     }
     hud.showData=false;$('#data-expanded').hidden=true
     this.displayedEnd=false;this.screen(false)

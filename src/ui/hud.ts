@@ -302,7 +302,7 @@ export class Hud{
    if(pod)drawApproach(this.ball.ctx,pod)
    else this.ball.draw(f)
   }
-  text('location-name',f.jump?'Jump in progress':s.deep?deepName(s.deep.id):f.interstellar?'Interstellar space':d.id==='sun'?'Solar orbit':f.guidance?.selene?'Selene · Pad 10B':f.seleneLander&&onPad(s,f.e)?'Selene Terminal':f.port?.lift?f.port.lift.bottom?'Ix · Vernii':'Ix · Lift':s.onGround?d.b.name+' surface':f.port?d.b.name+' approach':d.b.atmos>0&&d.alt<d.b.atmos?d.b.name+' entry':d.b.name+' orbit')
+  text('location-name',f.jump?'Jump in progress':s.deep?deepName(s.deep.id):f.interstellar?'Interstellar space':d.id==='sun'?'Solar orbit':f.guidance?.selene?'Selene · Pad 10B':onPad(s,f.e)?'Selene Terminal':f.port?.lift?f.port.lift.bottom?'Ix · Vernii':'Ix · Lift':s.onGround?d.b.name+' surface':f.port?d.b.name+' approach':d.b.atmos>0&&d.alt<d.b.atmos?d.b.name+' entry':d.b.name+' orbit')
   text('elapsed',elapsed(f.elapsed))
   const rate=f.paused?f.lap?.rate??f.rate:f.actualRate
   text('rate',f.jump?'Jump':f.falling?pace(f.playback):rateLabel(rate,innerWidth))

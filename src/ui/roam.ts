@@ -76,7 +76,7 @@ function actions(f:Flight){
   return command('launch-viper','Launch Viper Mark VIIb','Starboard catapult · Pilot the fighter','Rocket')+command('plot/'+id,'Adjust orbit','Set altitude and orbital plane','Orbit')
  if(s.vehicle==='viper'&&f.carrier)
   return command('craft','Galactica · Flight pod',f.canRecoverViper?'Capture and board':'Recovery assist and approach display','Target')
- if(s.vehicle==='pl01'&&id==='moon'&&!f.carrier)
+ if(canLandVehicle(s.vehicle)&&!s.descent&&id==='moon'&&!f.carrier)
   return command('land-selene','Selene Terminal','Land on Pad 10B from a low equatorial orbit','ArrowDownToLine')+command('plot/moon/land','Land on open terrain','Review a powered approach from this orbit','MapPin')
  const giant=isGiant(id)
  const landing=canLandVehicle(s.vehicle,!!d.b.atmos)&&(canLand(id)||d.b.atmos>0)&&(s.vehicle==='pl01'||!giant)

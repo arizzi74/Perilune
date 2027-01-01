@@ -533,7 +533,7 @@ export class Surface{
   const offset=this.lunarContact!==undefined&&f.seleneLander&&f.s.vehicle==='pl01'&&!f.s.destroyed&&dist<.8?
    f.s.p.clone().sub(center):undefined
   updateMoonbase(this.moonbase,f.clock,this.lunarContact===undefined?-1:Math.max(0,f.clock-this.lunarContact),
-   offset?{x:offset.dot(x),z:offset.dot(z)}:undefined)
+   offset?{x:offset.dot(x),z:offset.dot(z)}:undefined,f.s.spec.beam>30)
  }
  // More distant terrain uses moving tangents, without shifting the
  // landing site, parked craft or landmarks in the simulation.

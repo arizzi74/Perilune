@@ -105,6 +105,7 @@ export class Panels{
  }
  mission=()=>false
  name?:Panel
+ previewCapsule=false
  previewVehicle:VehicleId='pl01'
  private probeChoice=''
  private filterText=''
@@ -219,7 +220,7 @@ export class Panels{
  }
  private sizeWatch?:ResizeObserver
  private showHangar(){
-  this.hud.view.hangar.attach($('#hangar-stage'),this.previewVehicle)
+  this.hud.view.hangar.attach($('#hangar-stage'),this.previewVehicle,this.previewCapsule)
   // The launch controls stay still while a short screen scrolls the details.
   const details=$('.bay-details'),more=$<HTMLButtonElement>('.bay-specs')
   const layout=()=>{
@@ -250,11 +251,12 @@ export class Panels{
   this.probeChoice=$<HTMLSelectElement>('#probe-picker')?.value??''
   this.filterText=$<HTMLInputElement>('#catalog-search')?.value??''
  }
- pickVehicle(id:VehicleId){
+ pickVehicle(id:VehicleId|'selene'){
   if(this.name!=='hangar'&&this.name!=='scenario')return
-  if(this.previewVehicle===id)return
+  if(this.previewVehicle===id&&!this.previewCapsule)return
   this.rememberPicker()
-  this.previewVehicle=id
+  this.previewCapsule=id==='selene'
+  this.previewVehicle=id==='selene'?'pl01':id
   this.paint()
  }
  markPresets(){
@@ -298,6 +300,7 @@ export class Panels{
    else if(old!=='hangar'){
     this.probeChoice='';this.filterText=''
     this.previewVehicle=this.f.s.vehicle
+    this.previewCapsule=this.f.seleneLander
    }
   }
   this.leaveHangar()
@@ -401,7 +404,7 @@ export class Panels{
     ${tooLarge?'':ship?paragraph(note)+(f.d.id==='earth'?(relaunchButton(f)||act('scenario','Start a new flight','Orbit','primary expand')):'<div id="forecast" aria-live="polite"></div>'+act('launch','Launch into orbit','ArrowUpFromLine','primary expand')):`
     ${propulsionPicker(f,course)}
     <div class="maneuvers">${option('orbit','Orbit','Orbit')}${isHole(id)?act('horizon/'+id,'Enter horizon','ArrowDownToLine',''):!canLandVehicle(f.s.vehicle,air)||giantRestricted?'':imperial||isFrontier(id)?option('land',id==='miller'?'Splash down':'Land','ArrowDownToLine'):air?option('entry',isGiant(id)||id==='earth'?'Entry':'Entry & landing','Flame'):canLand(id)?option('land','Land','ArrowDownToLine'):''}</div>
-    ${id==='moon'&&f.s.vehicle==='pl01'&&!f.s.onGround?act('land-selene',f.d.id==='moon'?'Land at Selene · Pad 10B':'Jump & land at Selene · 10B','ArrowDownToLine','secondary expand'):''}
+    ${id==='moon'&&canLandVehicle(f.s.vehicle)&&!f.s.descent&&!f.s.onGround?act('land-selene',f.d.id==='moon'?'Land at Selene · Pad 10B':'Jump & land at Selene · 10B','ArrowDownToLine','secondary expand'):''}
     ${metric?`<div class="${distant&&method==='conventional'?'alt-only':'orbit-fields'}"><label class="orbit-height"><span>${metricLabel}</span>
       <div><input id="altitude" type="number" inputmode="decimal" min="${min}" max="${max}" step="any" value="${targetValue}" aria-label="${isMassiveHole(id)?'Orbit radius in Schwarzschild radii':'Orbit altitude in kilometers'}"><em>${isMassiveHole(id)?'Rₛ':'km'}</em></div></label>
       ${method!=='conventional'||!distant?'<label class="orbit-height"><span>Inclination</span><div><input id="inclination" type="number" inputmode="decimal" min="0" max="180" step="any" placeholder="Auto" value="'+(this.inc??'')+'" aria-label="Inclination in degrees"><em>°</em></div></label>':''}</div>`:''}
@@ -423,7 +426,7 @@ export class Panels{
  }
  viewModel(){
   const {name,f,hud}=this
-  if(name==='hangar')return hangar(f,this.previewVehicle)
+  if(name==='hangar')return hangar(f,this.previewVehicle,this.previewCapsule)
   const fall=f.falling
   if(fall){
    if(name==='time')return '<div class="tempo-grid playback-rates">'+playbackRates.map(r=>
@@ -486,7 +489,7 @@ export class Panels{
     `<div class="tempo-grid">${rates.map(r=>`<button data-action="speed/${r}" class="secondary ${!f.lap&&(!f.autoTime&&f.rate===r||f.autoTime&&!f.ap&&r===1)?'selected':''}">${fmt(r)}×</button>`).join('')}</div>`+
     row('speed/auto','Automatic','Adapt speed to the current maneuver','Timer',f.autoTime)+paragraph('Flight time slows near the surface, in the atmosphere and during manual control. A dimensional jump always takes 3.45 seconds. Compact-object orbits also limit time acceleration.')+
     (weatherBodies(f).length?group('Atmosphere')+this.cloudSpeed()+(!f.ap&&!f.s.throttle?row('camera','Weather cameras','Watch clouds in daylight without speeding up flight','Cloud'):''):'')
-   case 'scenario':return roamShortcut(f)+(!this.book.onCurrentFlight&&!this.mission()?recover(this.book):'')+vehiclePicker(f,this.previewVehicle)+lookup(true)+'<div id="start-results"></div><div id="start-options">'+
+   case 'scenario':return roamShortcut(f)+(!this.book.onCurrentFlight&&!this.mission()?recover(this.book):'')+vehiclePicker(f,this.previewVehicle,this.previewCapsule)+lookup(true)+'<div id="start-results"></div><div id="start-options">'+
     row('ascent','Launch Starship','Starbase, Texas · Pad to orbit','Rocket')+
     paragraph('Starting a flight replaces your current flight.')+flightPicks()+
     group('Storm descent · 1 bar · PL-01')+'<label class="setting">Atmosphere<select id="probe-picker">'+sondes((this.probeChoice||f.d.id) as Id).map(id=>'<option value="'+id+'" '+((this.probeChoice||f.d.id)===id?'selected':'')+'>'+B[id].name+'</option>').join('')+'</select></label>'+

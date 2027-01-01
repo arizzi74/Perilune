@@ -241,7 +241,7 @@ const glyphs: Record<string, string[]> = {
 }
 
 export function stencil(d: District, text: string, x: number, y: number, z: number, height: number, yaw: number,
- color = 0xcac9b6, wall = false) {
+ color = 0xcac9b6, wall = false, finish:Finish='paint') {
  const local = at(x, z, yaw)
  const size = height / 5
  for (let c = 0; c < text.length; c++) {
@@ -254,7 +254,7 @@ export function stencil(d: District, text: string, x: number, y: number, z: numb
     const v = (r - 2) * size
     const pad = size * .5
     if (wall) {
-     d.face('paint', color, [local(u - pad, y - v - pad, 0), local(u + pad, y - v - pad, 0),
+     d.face(finish, color, [local(u - pad, y - v - pad, 0), local(u + pad, y - v - pad, 0),
       local(u + pad, y - v + pad, 0), local(u - pad, y - v + pad, 0)])
     } else {
      const [a, b, e] = local(u, y, v)

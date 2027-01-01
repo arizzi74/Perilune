@@ -5,7 +5,7 @@ import type {View} from '../src/view/view'
 
 // Produce selection thumbnails directly from the flight meshes.
 // Load only from the development server, in a disposable browser context.
-export async function portrait(view:View,id:VehicleId){
+export async function portrait(view:View,id:VehicleId|'selene'){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
  renderer.setSize(1280,920)
  renderer.toneMapping=T.ACESFilmicToneMapping
@@ -27,12 +27,14 @@ export async function portrait(view:View,id:VehicleId){
  side.position.set(15,1,6)
  const mount=new T.Group()
  scene.add(mount,light,rim,side,new T.HemisphereLight(0xc5e2ff,0x7d89a4,1.32))
- const f=new Flight('earth',id)
+ const f=new Flight('earth',id==='selene'?'pl01':id)
+ f.seleneLander=id==='selene'
+ if(f.seleneLander){f.s.gear=1;f.s.gearDown=true}
  f.s.q.identity()
  mount.add(view.fleet.group)
  view.fleet.show(f,false,false,4)
- mount.rotation.y=id==='viper'?2.23:id==='ornithopter'?2.61:id==='lighter'?2.26:id==='ixian'?2.33:id==='pl01'?1.:1.13
- mount.scale.setScalar(20/Math.max(f.s.spec.length,f.s.spec.beam))
+ mount.rotation.y=id==='selene'?2.17:id==='viper'?2.23:id==='ornithopter'?2.61:id==='lighter'?2.26:id==='ixian'?2.33:id==='pl01'?1.:1.13
+ mount.scale.setScalar((id==='selene'?16:20)/Math.max(f.s.spec.length,f.s.spec.beam))
  const pitch=id==='ornithopter'?.749:id==='lighter'?.373:id==='ixian'?.622:id==='starship'?.42:.56
  camera.position.set(0,39*Math.sin(pitch),39*Math.cos(pitch))
  camera.lookAt(0,0,0)

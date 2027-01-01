@@ -124,10 +124,11 @@ const ease = (value: number) => {
  return t * t * (3 - 2 * t)
 }
 
-export function updateGroundTraffic(group: T.Group, clock: number, landedFor: number) {
+export function updateGroundTraffic(group: T.Group, clock: number, landedFor: number,wide=false) {
  const traffic = vehicles.get(group)
  if (!traffic) return
  for (const rover of traffic) {
+  rover.chassis.visible=!wide
   const localTime = landedFor - rover.delay
   const deploy = ease((localTime + 1.95) / 2.8)
   const move = ease(localTime / 7.5)

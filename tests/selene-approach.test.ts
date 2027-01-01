@@ -161,3 +161,18 @@ test('Impact basins have relief and filtering, and both starts are searchable',(
  assert.equal(searchSorties('moon base')[0].id,'moonbase')
  assert.equal(searchSorties('viper fighter')[0].id,'viper')
 })
+
+test('Every lunar landing vehicle retains its hull and lands from final, orbit and a jump',async()=>{
+ const {vehicleIds,canLandVehicle}=await import('../src/sim/vehicles')
+ for(const id of vehicleIds.filter(id=>canLandVehicle(id))){
+  for(const entry of ['final','moon','earth']){
+   const f=new Flight(entry==='earth'?'earth':'moon',id)
+   if(entry==='final')f.startSelene(id)
+   else f.landAtSelene()
+   assert.ok(f.guidance?.selene,id+' '+entry)
+   fly(f,.16)
+   assert.equal(f.s.vehicle,id)
+   assert.ok(f.s.prop>0)
+  }
+ }
+})

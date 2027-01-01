@@ -285,7 +285,7 @@ export class Celestial{
   const sky=this.sky.material.uniforms
   // Expose for the white ceramic hull and illuminated regolith during
   // a daylight landing. The Sun and reflected planetary light remain.
-  const lunarExposure=f.seleneLander&&f.d.id==='moon'&&!preview&&!observation&&!f.jump?
+  const lunarExposure=(f.seleneMission||f.seleneLander)&&f.d.id==='moon'&&!preview&&!observation&&!f.jump?
    smooth(f.d.n.dot(this.sun),.01,.22)*(1-smooth(f.d.height,120,1100)):0
   sky.skyExposure.value=1-.965*lunarExposure
   sky.sun.value.copy(lights[0]?.ray??this.sun)

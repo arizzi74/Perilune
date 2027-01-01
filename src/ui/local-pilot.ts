@@ -27,8 +27,8 @@ function readout(q:string,s:State){
  const fuel=typeof s.deltaVMS==='number'?'Remaining delta-v is '+fmt(s.deltaVMS/1000,3)+' km/s.':''
  const timing=typeof s.toHorizonS==='number'?(s.insideHorizon?'Horizon crossed '+fmt(-s.toHorizonS,4)+' s ago.':'Horizon in '+fmt(s.toHorizonS,4)+' s.'):''
  if(/\b(?:selene|pad 10 ?b)\b/.test(q))return s.primary==='moon'?
-  'Selene Terminal uses pad 10B. In lunar orbit with the PL-01, say “Land at Selene Terminal”.':
-  'Selene Terminal uses pad 10B on the Moon. With the PL-01, say “Jump to the Moon and land at Selene Terminal” to request both steps.'
+  'Selene Terminal uses pad 10B. In lunar orbit with a lunar-capable vehicle, say “Land at Selene Terminal”.':
+  'Selene Terminal uses pad 10B on the Moon. With a lunar-capable vehicle, say “Jump to the Moon and land at Selene Terminal” to request both steps.'
  if(/\bviper\b/.test(q)||s.vehicle==='viper'&&/\b(?:return|recover|dock|carrier|galactica)\b/.test(q)){
   if(s.canRecoverViper)return 'The Viper is aligned for the starboard capture. Say “Recover the Viper” to board Galactica.'
   if(s.viperReturning)return 'Recovery assist is matching position, speed and attitude on reaction jets.'

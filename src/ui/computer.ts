@@ -163,7 +163,7 @@ export class Computer{
     return f.events[0]?.text||'Check the flight log.'
    }
    case 'landAtSelene':{
-    if(f.s.vehicle!=='pl01')return 'Use the PL-01 lunar lander to approach pad 10B.'
+    if(!canLandVehicle(f.s.vehicle)||f.s.descent)return 'Choose a vehicle with lunar landing gear.'
     if(f.s.primary!=='moon'&&target!=='moon')return 'From here, say “Jump to the Moon and land at Selene Terminal” to request both steps.'
     this.action('land-selene')
     return f.events[0]?.text||'Check the flight log.'

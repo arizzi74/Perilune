@@ -39,7 +39,15 @@ try{
  await press('#stop-ap')
  assert.equal(await p.evaluate(()=>window.flight.ap),false)
  await p.evaluate(()=>window.controls.action('scenario'))
+ await p.locator('#fleet-select').selectOption('starship')
  await action('journey/moonbase')
+ assert.equal(await p.evaluate(()=>window.flight.s.vehicle),'starship')
+ assert.ok((await settle()).includes('touchdown'))
+ await p.evaluate(()=>window.controls.action('hangar'))
+ await p.locator('#fleet-select').selectOption('selene')
+ assert.equal(await p.locator('.bay-heading h3').textContent(),'Selene capsule')
+ await action('journey/moonbase')
+ assert.ok(await p.evaluate(()=>window.flight.seleneLander))
  assert.ok((await settle()).includes('touchdown'))
  await p.evaluate(()=>{
   const f=window.flight

@@ -8,7 +8,7 @@ import {clamp,delta,orient,smooth,v,type V} from '../sim/math'
 // to the rotating Moon so the last metres of vertical travel stay visible.
 export function seleneCamera(cam:PerspectiveCamera,f:Flight){
  const {s,guidance:g}=f
- if(!f.seleneLander||s.primary!=='moon'||s.vehicle!=='pl01'||s.destroyed||f.jump)return
+ if((!f.seleneLander&&!f.seleneMission)||s.primary!=='moon'||s.destroyed||f.jump)return
  if(!g?.selene?.onFinal&&!(onPad(s,f.e)&&!g))return
  const t=Math.max(0,g?.selene?.remaining??0),narrow=1-smooth(cam.aspect,.47,1.42)
  const frame=(eye:V,aim:V,top:V,lens:number)=>{
@@ -16,7 +16,24 @@ export function seleneCamera(cam:PerspectiveCamera,f:Flight){
   cam.fov=lens;cam.near=t>37?1.5:t>9.3?2.4:.28;cam.far=230000
  }
  const body=(x:number,y:number,z:number)=>v(x,y,z).applyQuaternion(s.q)
- if(t>37){
+ if(!f.seleneLander){
+  // Clear the deployed wings and legs. Keep the pad below the vehicle
+  // in the frame until the tower takes over.
+  const {x,y,z,center}=portFrame(f.e.axes('moon'))
+  const size=Math.max(s.spec.length,s.spec.beam)
+  const offset=(u:number,h:number,w:number)=>x.clone().multiplyScalar(u).addScaledVector(y,h).addScaledVector(z,w)
+  if(f.d.height>115){
+   const distance=size*(1.68+1.24*narrow)
+   frame(offset(-distance*.54,distance*.88,distance*.44),offset(size*.2,-size*.34,0),x,49+14*narrow)
+  }else{
+   const deck=delta(center,s.p),scale=Math.max(.56,size/20)
+   const tower=f.d.height>12
+   const aim=deck.clone().addScaledVector(y,f.d.height+s.spec.gearHeight-size*.14*narrow)
+   const eye=tower?offset(-188-1.6*size,61+size*.35,88):offset(-36*scale,2.4*scale,34*scale)
+   frame(eye.add(deck),aim,y,tower?Math.min(62,23+.26*size+11*narrow):42+24*narrow)
+  }
+  cam.near=Math.max(.35,size*.10)
+ }else if(t>37){
   const swing=clamp((47-t)/10)
   frame(body(-8.8,-7.2,-4+3*swing),body(-4.9,-4.8,11),body(0,1,0),52+18*narrow)
  }else if(t>9.3){
@@ -25,7 +42,7 @@ export function seleneCamera(cam:PerspectiveCamera,f:Flight){
  }else{
   const {center,x,y,z}=portFrame(f.e.axes('moon')),deck=delta(center,s.p)
   const pad=(u:number,h:number,w:number)=>deck.clone().addScaledVector(x,u).addScaledVector(y,h).addScaledVector(z,w)
-  if(t>3.9)frame(pad(140,46,200),pad(13-12*narrow,38,0),y,32+9*narrow)
+  if(t>3.9)frame(pad(-218,78,40),pad(10-9*narrow,39+clamp(f.d.height-43,0,45)*.55,0),y,32+9*narrow)
   else{
    // In portrait, hold the hull between the guidance strip and navball.
    // The camera stays on the apron and tilts down as the feet settle.

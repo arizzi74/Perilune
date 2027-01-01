@@ -22,8 +22,60 @@ function districtCenter(index: number, radius: number) {
  return {angle, x: hubX + Math.cos(angle) * radius, z: hubZ + Math.sin(angle) * radius}
 }
 
+// The outer concourse follows the inside wall of the excavation. Leave
+// the western sector open for 10B, its approach lights and freight apron.
+const concourseBays=Array.from({length:36},(_,i)=>i).filter(i=>i<15||i>20)
+function outerConcourse(){
+ const d=new District('Selene · pressurized outer concourse')
+ const rng=seeded(245)
+ for(const i of concourseBays){
+  const angle=i*tau/36,yaw=angle+Math.PI/2
+  const [x,,z]=radial(hubX,hubZ,259,0,angle)
+  const local=at(x,z,yaw),h=10.4+(i%4===0?4.1:0)
+  d.box('shell',graphite,x,h*.5-.55,z,42,h+1.1,39,yaw)
+  d.box('metal',silver,x,h+.17,z,42.4,.46,39.6,yaw)
+  for(const side of [-1,1]){
+   const [u,,v]=local(0,0,side*19.56)
+   d.box('glazing',0x1b262a,u,h-2,v,41,2.4,.24,yaw)
+   d.box('shell',ceramic,u,h-3.36,v,42,.41,.81,yaw)
+   for(let j=-5;j<=5;j++){
+    const [a,,b]=local(j*3.65,0,side*19.74)
+    d.box(rng()<.45?'window':'glazing',0x324142,a,h-2,b,2.78,.74,.18,yaw)
+   }
+  }
+  // Alternate broad rows of solar collectors with ribbed pressure roofs.
+  for(let j=-3;j<=3;j++){
+   const [u,,v]=local(j*5.77,0,0)
+   d.box('metal',ceramic,u,h+.55,v,5.49,.33,37.6,yaw)
+   if(i%3!==0){
+    for(const side of [-1,1]){
+     const [a,,b]=local(j*5.77,0,side*9.3)
+     d.box('photovoltaic',0x33424b,a,h+.77,b,5.08,.16,17.92,yaw)
+    }
+   }else{
+    d.box('shell',silver,u,h+1.09,v,3.54,.9,25,yaw)
+   }
+  }
+  for(const side of [-1,1]){
+   const [a,,b]=local(side*19,0,18.3)
+   d.lamp(i%4===0?'red':'white',a,h+.89,b,2.2,yaw)
+  }
+  if(i%4===0){
+   const [a,,b]=local(-15,0,-12)
+   d.cylinder('metal',alloy,a,b,h+.5,h+12,.55,.18,8)
+   d.lamp('red',a,h+12,b,2)
+  }
+ }
+ return d
+}
+
 export const moonbaseObstacles: readonly {x: number; z: number; radius: number; height: number}[] = [
+ ...concourseBays.map(i=>{
+  const [x,,z]=radial(hubX,hubZ,259,0,i*tau/36)
+  return {x,z,radius:22,height:15}
+ }),
  {x: hubX, z: hubZ, radius: 39, height: 23},
+ {x:89,z:-57,radius:14,height:12},
  {x: 90, z: 36, radius: 16, height: 11}, {x: 105, z: 53, radius: 8, height: 7},
  {x: 51.5, z: 25.3, radius: 2.4, height: 8.5}, {x: 66.6, z: 25.3, radius: 2.4, height: 8.5},
  ...runwayGantryFeet,
@@ -150,6 +202,21 @@ function concentricRoads() {
     d.box('window',ceramic,px,py,pz,1.14,.067,.11,angle)
    }
   }
+  if(!gate){
+   const [sx,,sz]=radial(hubX,hubZ,134,0,angle)
+   d.box('shell',0x93978f,sx,9.3,sz,174,2.95,6.6,angle)
+   d.box('metal',silver,sx,10.92,sz,174,.34,7.3,angle)
+   const span=at(sx,sz,angle)
+   for(let j=-5;j<=5;j++){
+    const [a,,b]=span(16*j,0,0)
+    d.box('metal',alloy,a,9.52,b,1.15,3.98,7.5,angle)
+    if(j%2===0)d.box('shell',silver,a,4.46,b,2.3,8.6,5.2,angle)
+    for(const sign of [-1,1]){
+     const [u,,w]=span(16*j,0,sign*3.37)
+     d.box('window',ceramic,u,9.55,w,10,.37,.21,angle)
+    }
+   }
+  }
   if (i % 2 === 1 && !gate) {
    const [a, , b] = radial(hubX, hubZ, 131, 0, angle)
    truss(d, a, b, angle, 48, 4.9, 5.9, i % 4 === 1)
@@ -177,7 +244,7 @@ function centralTerminal() {
  d.cylinder('metal', graphite, hubX, hubZ, 20.91, 23.4, 7.4, 7.4, 16)
  d.cylinder('metal', silver, hubX, hubZ, 23.4, 26.8, 7.35, 5.7, 25)
  d.cylinder('metal', alloy, hubX, hubZ, 26.55, 33.65, .71, .22, 7)
- d.lamp('red', hubX, 33.8, hubZ, 1.08)
+
  for (let i = 0; i < 48; i++) {
   const angle = i * tau / 48
   const [x, y, z] = radial(hubX, hubZ, 41.87, 2.37, angle)
@@ -197,6 +264,37 @@ function centralTerminal() {
    d.cylinder('metal', alloy, tx, tz, 7.06, 10.07, 1.52, 1.49, 12)
    d.cylinder('shell', ceramic, tx, tz, 10.03, 10.82, 1.55, .81, 12)
   }
+ }
+ // Observation drum with a glazed control room above the transit spokes.
+ d.cylinder('metal',graphite,hubX,hubZ,25.9,37.8,4.9,3.6,24)
+ d.revolve('shell',silver,hubX,hubZ,[[3.6,36],[11.3,39.4],[11.3,39.94]],36)
+ d.cylinder('glazing',0x1b2b35,hubX,hubZ,39.88,43.53,10.75,11.86,36)
+ d.cylinder('shell',ceramic,hubX,hubZ,43.46,44.58,12.58,11.92,36)
+ d.cylinder('metal',alloy,hubX,hubZ,44.5,46.6,6.45,5.1,24)
+ for(let i=0;i<36;i++){
+  const a=i*tau/36
+  const [x,,z]=radial(hubX,hubZ,11.39,0,a)
+  d.box('metal',silver,x,41.71,z,1.07,3.62,.21,a)
+  if(i%3!==0){
+   const [u,,w]=radial(hubX,hubZ,11.46,0,a+.087)
+   d.box('window',ceramic,u,41.65,w,.26,1.02,1.6,a)
+  }
+ }
+ for(const a of [0,2.1,4.2]){
+  const [x,,z]=radial(hubX,hubZ,4,0,a)
+  const tip=a===0?66:54
+  d.cylinder('metal',ceramic,x,z,46.5,tip,.36,.15,8)
+  d.lamp('red',x,tip,z,1.94)
+ }
+ for(let j=0;j<24;j++){
+  const a=j*tau/24
+  const [x,,z]=radial(hubX,hubZ,30,0,a)
+  if(j%2){
+   d.box('shell',ceramic,x,8.12,z,9,1.84,4.6,a)
+   d.box('white',ceramic,x,9.1,z,6.7,.22,.71,a)
+  }
+  const [tx,,tz]=radial(hubX,hubZ,17.6,0,a)
+  d.box('white',ceramic,tx,15.46,tz,2.8,.46,1.5,a)
  }
  for (const a of [-.51, 1.69, 3.78]) {
   const [x, , z] = radial(hubX, hubZ, 19.34, 0, a)
@@ -294,10 +392,31 @@ function industrialDistrict(i: number) {
 
 function padTerminal() {
  const d = new District('Arrivals airbridge and cargo stand')
+ // Numbered transfer roofs on either side of the arrivals apron.
+ for(const side of [-1,1]){
+  const yaw=side>0?0:-.16,z=side>0?36:-57
+  const local=at(89,z,yaw)
+  if(side<0)d.box('shell',weathered,89,6,z,34,12,13,yaw)
+  d.box('metal',silver,89,12.21,z,35,.49,13.8,yaw)
+  stencil(d,side>0?'10B':'10C',89,12.53,z,7,yaw)
+  if(side>0){
+   // Cantilevered illuminated arrivals sign facing the pad.
+   d.box('metal',graphite,66.1,7.8,36,1.05,3.98,18.3)
+   d.box('metal',silver,65.45,9.82,36,.48,.18,18.6)
+   stencil(d,'SELENE',65.54,7.82,36,2.52,Math.PI/2,0xffb665,true,'amber')
+   continue
+  }
+  const [a,,b]=local(0,0,-side*6.58)
+  d.box('window',ceramic,a,8.2,b,30,1.07,.21,yaw)
+  for(let i=-3;i<=3;i++){
+   const [u,,w]=local(i*5,0,-side*6.68)
+   d.box('metal',graphite,u,6,w,.49,12,.73,yaw)
+  }
+ }
  d.box('deck', apron, 90, -.61, 33, 72, 1.66, 54)
  d.box('shell', alloy, 89.2, .24, 60.2, 68.2, .54, .58)
  dockingTerminal(d)
- arrivalsAirbridge(d)
+
  runwayGantry(d)
  for (let i = 0; i < 17; i++) {
   const x = 61.6 + i * 3.05
@@ -318,12 +437,18 @@ export function createMoonbase() {
  const group = new T.Group()
  group.name = 'Perilune crater spaceport'
  const materials = createMaterials()
- const districts = [landingApron(), concentricRoads(), centralTerminal(), padTerminal()]
+ const districts = [landingApron(), concentricRoads(), centralTerminal(), padTerminal(), outerConcourse()]
  for (let i = 0; i < 9; i++) districts.push(industrialDistrict(i))
  for (const d of districts) d.appendTo(group, materials)
+ const bridge=new T.Group()
+ bridge.name='Retractable boarding arm'
+ const arm=new District('Boarding arm')
+ arrivalsAirbridge(arm)
+ arm.appendTo(bridge,materials)
+ group.add(bridge)
  const pivot=new T.Group()
  pivot.position.set(23.25,0,8.15)
- group.add(pivot)
+ bridge.add(pivot)
  const stages=[0,1,2].map(i=>{
   const stage=new T.Group()
   boardingStage(i).appendTo(stage,materials)
@@ -340,12 +465,13 @@ export function createMoonbase() {
  return group
 }
 
-export function updateMoonbase(group: T.Group, clock: number, landedFor: number, capsule?:{x:number,z:number}) {
- updateGroundTraffic(group, clock, landedFor)
+export function updateMoonbase(group: T.Group, clock: number, landedFor: number, capsule?:{x:number,z:number},wide=false) {
+ updateGroundTraffic(group, clock, landedFor,wide)
  const stages=dockingSleeves.get(group)
  if(!stages)return
  const [base,middle,tip,sleeve]=stages
  const pivot=base.parent!
+ pivot.parent!.visible=!wide
  const dx=pivot.position.x-(capsule?.x??0),dz=pivot.position.z-(capsule?.z??0)
  const elapsed=capsule?landedFor:-1
  pivot.rotation.y=-Math.atan2(dz,dx)*T.MathUtils.smoothstep(elapsed,.55,2.4)

@@ -441,6 +441,13 @@ export class View{
   this.ambient.groundColor.set(primary==='earth'?0x668ac5:primary==='io'?0xc69458:primary==='miller'?0x759cab:primary==='mann'?0xc8dced:primary==='edmunds'?0xc48554:0x958477)
   this.fill.position.copy(this.sky.sun).multiplyScalar(-22).addScaledVector(n,10)
   this.fill.intensity=.31+night*.32+.35*(1.-smooth(f.d.height,8,90))
+  if(port||f.s.onGround&&f.seleneMission&&primary==='moon'){
+   // Expose the sunlit roofs while preserving contrast in the shadowed bays.
+   const daylight=(1-night)*(1-smooth(f.d.height,1400,2600))
+   this.key.intensity*=1+.34*daylight
+   this.ambient.intensity*=1-.56*daylight
+   this.fill.intensity*=1-.65*daylight
+  }
   if(f.odyssey?.chapter==='jupiter'&&primary==='jupiter'&&!f.s.deep&&f.d.alt>4e5){
    // Lift shadow detail on the unlit aft hull as the camera exposes for
    // the darkening limb, then hand the edge light to the second sun.
