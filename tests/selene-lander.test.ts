@@ -50,3 +50,24 @@ test('All four Selene exhausts light on throttle and shut off after damage',()=>
  assert.equal(exhaust.count,0)
  assert.equal(exhaust.visible,false)
 })
+
+test('Selene boarding bridge seats on an offset capsule and clears the launch path',async()=>{
+ const {createMoonbase,updateMoonbase}=await import('../src/view/moonbase')
+ const base=createMoonbase(),sleeve=base.getObjectByName('Telescoping docking collar')!
+ const target={x:.14,z:-.22}
+ const distance=()=>{
+  const front=sleeve.localToWorld(new T.Vector3(17.23,10.12,8.15))
+  return Math.hypot(front.x-target.x,front.z-target.z)
+ }
+ updateMoonbase(base,0,-1)
+ const parked=distance()
+ assert.ok(parked>17)
+ updateMoonbase(base,5,5,target)
+ assert.ok(distance()>5&&distance()<parked)
+ updateMoonbase(base,9,9,target)
+ assert.ok(Math.abs(distance()-3.91)<.01)
+ const seal=sleeve.localToWorld(new T.Vector3(16.405,10.6,8.15))
+ assert.ok(Math.hypot(seal.x-target.x,seal.z-target.z)<3.2)
+ updateMoonbase(base,10,-1)
+ assert.equal(distance(),parked)
+})

@@ -10,7 +10,16 @@ try{
   // Keep the instrument checks independent of 3D frame rate in CI.
   const raf=requestAnimationFrame.bind(window)
   window.requestAnimationFrame=callback=>callback.name==='animate'?0:raf(callback)
+  window.locks=[]
   Object.defineProperties(navigator,{
+   wakeLock:{configurable:true,value:{async request(type){
+    const lock=Object.assign(new EventTarget(),{type,released:false,async release(){
+     this.released=true
+     this.dispatchEvent(new Event('release'))
+    }})
+    window.locks.push(lock)
+    return lock
+   }}},
    userAgent:{configurable:true,value:'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15'},
    standalone:{configurable:true,value:true},
    audioSession:{configurable:true,value:{type:'auto'}}
@@ -28,6 +37,26 @@ try{
  assert.equal(await p.locator('meta[name=apple-mobile-web-app-status-bar-style]').count(),0)
  assert.equal(await p.locator('html').getAttribute('class'),'ios-standalone')
 
+ assert.deepEqual(await p.evaluate(async()=>{
+  const state=()=>locks.map(l=>[l.type,l.released])
+  const result=[state()]
+  for(const value of ['hidden','visible','visible']){
+   Object.defineProperty(document,'visibilityState',{configurable:true,value})
+   document.dispatchEvent(new Event('visibilitychange'))
+   await Promise.resolve()
+   result.push(state())
+  }
+  delete document.visibilityState
+  await locks.at(-1).release()
+  window.dispatchEvent(new Event('pointerup'))
+  await Promise.resolve()
+  result.push(state())
+  return result
+ }),[
+  [['screen',false]],[['screen',true]],
+  [['screen',true],['screen',false]],[['screen',true],['screen',false]],
+  [['screen',true],['screen',true],['screen',false]]
+ ])
  const rect=selector=>p.locator(selector).boundingBox()
  const bar=await rect('#pwa-status-area')
  assert.deepEqual(bar,{x:0,y:0,width,height:topInset})
@@ -68,5 +97,5 @@ try{
  assert.equal(await p.evaluate(()=>window.requestedAudioMode),'play-and-record')
  await p.waitForFunction(()=>navigator.audioSession.type==='playback')
  assert.deepEqual(errors,[])
- console.log('Home Screen viewport, header clearance, sound playback and denied microphone recovery passed.')
+ console.log('Home Screen viewport, screen wake lock, header clearance, sound playback and denied microphone recovery passed.')
 }finally{await browser.close()}

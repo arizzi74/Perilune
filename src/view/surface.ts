@@ -530,7 +530,10 @@ export class Surface{
   if(this.lunarFlight!==f.startCount){this.lunarFlight=f.startCount;this.lunarContact=undefined}
   if(f.s.onGround&&dist<MOONBASE_SITE.padRadius)this.lunarContact??=f.clock
   else this.lunarContact=undefined
-  updateMoonbase(this.moonbase,f.clock,this.lunarContact===undefined?-1:Math.max(0,f.clock-this.lunarContact))
+  const offset=this.lunarContact!==undefined&&f.seleneLander&&f.s.vehicle==='pl01'&&!f.s.destroyed&&dist<.8?
+   f.s.p.clone().sub(center):undefined
+  updateMoonbase(this.moonbase,f.clock,this.lunarContact===undefined?-1:Math.max(0,f.clock-this.lunarContact),
+   offset?{x:offset.dot(x),z:offset.dot(z)}:undefined)
  }
  // More distant terrain uses moving tangents, without shifting the
  // landing site, parked craft or landmarks in the simulation.
@@ -727,6 +730,10 @@ export class Surface{
   this.group.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,n,z))
   this.group.position.copy(n).multiplyScalar(this.localAnchor.length()).sub(s.p)
   this.showLunarPort(f,axes,lunarDistance)
+  // Transparent regolith is drawn after the opaque apron. At kilometre
+  // ranges both can quantize to the same depth on mobile GPUs.
+  this.groundMat.polygonOffset=lunarPortTerrain&&d.height>100
+  this.groundMat.polygonOffsetUnits=4
   this.uniform.tClock.value=f.clock*this.waveRate
   this.prints.update(f.clock,f.startCount,s.onGround&&!d.water,this.weather.rain,this.weather.storm,this.driver)
   this.landscape.update(f,this)

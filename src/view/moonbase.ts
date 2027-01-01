@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {District, createMaterials, radial, at, seeded, stencil} from './moonbase-model'
 import {alloy, silver, ceramic, graphite, weathered, ochre, apron, utilityPole, cylinderTank, building,
- arrivalsAirbridge,dockingTerminal,freight,runwayGantry,runwayGantryFeet,solarField,telescopingDock,truss} from './moonbase-architecture'
+ arrivalsAirbridge,dockingTerminal,freight,runwayGantry,runwayGantryFeet,solarField,boardingStage,telescopingDock,truss} from './moonbase-architecture'
 import {addGroundTraffic, updateGroundTraffic} from './moonbase-traffic'
 
 export const MOONBASE_SITE = {
@@ -15,7 +15,7 @@ const wedgeBase = -.155
 const utilityWedges = [0, 3, 5, 6, 8]
 const arrayWedges = [1, 2, 7]
 const accessible = (rad: number, angle: number) => rad < 128 || Math.abs(angle - Math.PI) > .43
-const dockingSleeves = new WeakMap<T.Group,T.Group>()
+const dockingSleeves = new WeakMap<T.Group,T.Group[]>()
 
 function districtCenter(index: number, radius: number) {
  const angle = wedgeBase + (index + .5) * wedgeSize
@@ -321,21 +321,38 @@ export function createMoonbase() {
  const districts = [landingApron(), concentricRoads(), centralTerminal(), padTerminal()]
  for (let i = 0; i < 9; i++) districts.push(industrialDistrict(i))
  for (const d of districts) d.appendTo(group, materials)
+ const pivot=new T.Group()
+ pivot.position.set(23.25,0,8.15)
+ group.add(pivot)
+ const stages=[0,1,2].map(i=>{
+  const stage=new T.Group()
+  boardingStage(i).appendTo(stage,materials)
+  pivot.add(stage)
+  return stage
+ })
  const sleeve=new T.Group()
  sleeve.name='Telescoping docking collar'
- sleeve.position.x=1.38
+ sleeve.position.set(-23.25+1.38,0,-8.15)
  telescopingDock().appendTo(sleeve,materials)
- group.add(sleeve)
- dockingSleeves.set(group,sleeve)
+ pivot.add(sleeve)
+ dockingSleeves.set(group,[...stages,sleeve])
  addGroundTraffic(group, materials)
  return group
 }
 
-export function updateMoonbase(group: T.Group, clock: number, landedFor: number) {
+export function updateMoonbase(group: T.Group, clock: number, landedFor: number, capsule?:{x:number,z:number}) {
  updateGroundTraffic(group, clock, landedFor)
- const sleeve=dockingSleeves.get(group)
- if(sleeve){
-  const u=T.MathUtils.clamp((landedFor-.72)/5.8,0,1)
-  sleeve.position.x=1.38*(1-u*u*(3-2*u))
- }
+ const stages=dockingSleeves.get(group)
+ if(!stages)return
+ const [base,middle,tip,sleeve]=stages
+ const pivot=base.parent!
+ const dx=pivot.position.x-(capsule?.x??0),dz=pivot.position.z-(capsule?.z??0)
+ const elapsed=capsule?landedFor:-1
+ pivot.rotation.y=-Math.atan2(dz,dx)*T.MathUtils.smoothstep(elapsed,.55,2.4)
+ // Aim first, then extend until the pressure seal seats against the hull.
+ const reach=Math.hypot(dx,dz)-3.91
+ const travel=(reach-4.64)*T.MathUtils.smoothstep(elapsed,1.9,8.1)
+ middle.position.x=-travel/3
+ tip.position.x=-travel*2/3
+ sleeve.position.x=-23.25+1.38-travel
 }

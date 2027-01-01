@@ -1,3 +1,4 @@
+import {keepScreenAwake} from './screen-wake'
 import {deepFromQuery} from './expedition/deep/model'
 import {startDeep} from './expedition/deep/flight'
 import {availableDestination} from './sim/catalog'
@@ -69,6 +70,7 @@ window.addEventListener('keydown',e=>{
  if((e.code==='Space'||e.code==='Enter')&&(e.repeat||!(e.target instanceof Element&&e.target.closest('button,a'))))e.preventDefault()
 },true)
 async function initialize(){
+ keepScreenAwake()
  const query=new URLSearchParams(location.search)
  const phase=query.get('practice')
  const practice=practiceAt(phase)?phase:undefined

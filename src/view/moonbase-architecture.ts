@@ -296,6 +296,25 @@ export function arrivalsAirbridge(d: District) {
  d.box('amber',ceramic,23.37,6.26,14.83,.57,.134,.43,-.43)
 }
 
+// Nested square pressure tunnels. Each section retains an overlap with
+// its parent even at maximum travel.
+export function boardingStage(i:number){
+ const d=new District('Pressure tunnel '+i)
+ const w=4.64-i*.18,h=3.98-i*.19
+ d.box('shell',weathered,-2.62,10.05,0,6.1,h,w)
+ for(let j=0;j<6;j++){
+  const x=-5.58+j*.91
+  d.box('metal',j===0?safetyOrange:alloy,x,10.05,0,.112,h+.075,w+.075)
+  for(const sign of [-1,1]){
+   const z=sign*w*.5
+   d.box('glazing',glazing,x+.45,10.25,z,.68,.86,.043)
+   d.box('window',ceramic,x+.45,10.25,z+sign*.025,.49,.59,.022)
+   d.box('metal',ochre,x+.45,9.12,z,.81,.15,.046)
+  }
+ }
+ return d
+}
+
 export function telescopingDock() {
  const d = new District('Articulated arrivals docking sleeve')
  const z = 8.15
@@ -304,7 +323,11 @@ export function telescopingDock() {
  d.box('metal',safetyOrange,18.05,10.08,z,1.18,3.93,4.53)
  d.box('metal',graphite,17.42,10.12,z,.23,3.23,3.56)
  d.box('glazing',0x1e3337,17.28,10.12,z,.095,2.7,2.88)
- d.box('metal',silver,17.2,8.56,z,.14,.12,3.3)
+ // Flexible seal follows the cone, narrowing toward the upper cabin.
+ for(let i=0;i<12;i++){
+  const x=17.23-i*.075
+  d.box('metal',i%2?graphite:alloy,x,10.08+i*.045,z,.078,2.88-i*.085,2.96-i*.084)
+ }
  for (const sign of [-1,1]) {
   const v = z + sign * 2.26
   d.box('metal',ceramic,18.3,11.97,v,1.03,.22,.11)

@@ -13,7 +13,7 @@ export function seleneCamera(cam:PerspectiveCamera,f:Flight){
  const t=Math.max(0,g?.selene?.remaining??0),narrow=1-smooth(cam.aspect,.47,1.42)
  const frame=(eye:V,aim:V,top:V,lens:number)=>{
   cam.position.copy(eye);cam.quaternion.copy(orient(aim.sub(eye),top))
-  cam.fov=lens;cam.near=t>9.3?.075:.28;cam.far=230000
+  cam.fov=lens;cam.near=t>37?1.5:t>9.3?2.4:.28;cam.far=230000
  }
  const body=(x:number,y:number,z:number)=>v(x,y,z).applyQuaternion(s.q)
  if(t>37){
