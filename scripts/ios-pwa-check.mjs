@@ -69,6 +69,30 @@ try{
  assert.ok(command.y+command.height<=screenHeight&&screenHeight-command.y-command.height<40)
  assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),screenHeight)
 
+ // The Spacetime dialog lives outside the flight HUD. Its toolbar,
+ // title and leave button must clear the same legacy iOS blur.
+ await p.evaluate(()=>window.controls.spacetime.open('bridge',new URLSearchParams('pilot=1')))
+ const toolbar='.stx-top'
+ const checkToolbar=async minimum=>{
+  const bar=await rect(toolbar)
+  const leave=await rect('.stx-leave')
+  assert.ok(bar.y>=minimum&&bar.y<=minimum+5,'Spacetime toolbar at '+bar.y)
+  assert.ok(leave.y>=minimum&&leave.x+leave.width<=p.viewportSize().width)
+  assert.ok((await rect('.stx-intro')).y>=bar.y+bar.height)
+ }
+ await checkToolbar(topInset+36)
+ await p.evaluate(()=>{
+  document.documentElement.style.setProperty('--status-inset','0px')
+  document.documentElement.style.setProperty('--flight-height','100dvh')
+ })
+ await p.setViewportSize({width:screenHeight,height:width})
+ await checkToolbar(12)
+ await p.setViewportSize({width,height:screenHeight-topInset})
+ await checkToolbar(16)
+ await p.locator('.stx-leave').tap()
+ await p.locator('#spacetime').waitFor({state:'hidden'})
+ await p.evaluate(()=>document.documentElement.style.removeProperty('--flight-height'))
+
  // A fresh install gives the page a viewport below the native status bar.
  // Neither the backing strip nor the layout should reserve that inset twice.
  await p.setViewportSize({width,height:screenHeight-topInset})

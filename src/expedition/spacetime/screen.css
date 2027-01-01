@@ -36,7 +36,7 @@
 .in-spacetime #space,.in-spacetime #optical-image{filter:none}
 #spacetime{
  --margin:clamp(22px,3.8vw,82px);--sl:max(var(--margin),env(safe-area-inset-left));--sr:max(var(--margin),env(safe-area-inset-right));
- --st:max(clamp(16px,3.8vh,44px),env(safe-area-inset-top));--sb:max(clamp(20px,4.2vh,54px),env(safe-area-inset-bottom));
+ --st:max(clamp(16px,3.8vh,44px),var(--top,env(safe-area-inset-top)));--sb:max(clamp(20px,4.2vh,54px),env(safe-area-inset-bottom));
  --line:rgba(222,239,255,.21);--beam:#90e6ff;--dusk:0;
  position:fixed;inset:0;padding:0;margin:0;border:none;max-width:none;max-height:none;width:100%;height:100%;
  overflow:hidden;color:#f6fbff;background:transparent;overscroll-behavior:none
@@ -139,7 +139,7 @@
  .stx-footer{gap:12px}
 }
 @media(max-width:760px){
- #spacetime{--margin:18px;--sb:max(18px,env(safe-area-inset-bottom));--st:max(16px,env(safe-area-inset-top))}
+ #spacetime{--margin:18px;--sb:max(18px,env(safe-area-inset-bottom));--st:max(16px,var(--top,env(safe-area-inset-top)))}
  #spacetime :where(button){min-width:36px;min-height:38px}
  .stx-tools{gap:2px}
  .stx-tools .stx-leave{margin-left:5px;padding:0 10px 0 8px}
@@ -197,7 +197,7 @@
  #stx-title{font-size:25px}
 }
 @media(max-height:600px){
- #spacetime{--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom))}
+ #spacetime{--st:max(10px,var(--top,env(safe-area-inset-top)));--sb:max(12px,env(safe-area-inset-bottom))}
  #spacetime .stx-top :is(button,.stx-mark),#spacetime .stx-play-options button{min-height:34px;height:34px}
  #spacetime .stx-play{height:36px;width:36px;min-width:36px}
  .stx-intro{bottom:calc(var(--sb) + 57px);display:flex}
