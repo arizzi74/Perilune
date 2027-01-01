@@ -26,7 +26,7 @@ async function solarPlans(){
   const estimate=forecast({seed:f.snapshot(),course,trajectory:false})
   const days=Math.round((estimate.end-estimate.start)/86400)
   assert.ok(!estimate.error&&estimate.origin==='sun'&&estimate.fuel>0&&days>0,estimate.error||target)
-  const uri='https://iaiabox.modo2.org/space/?'+new URLSearchParams({start,vehicle,plan:target,propulsion})
+  const uri='https://arizzi74.github.io/perilune/play/?'+new URLSearchParams({start,vehicle,plan:target,propulsion})
   return `<a href="${uri.replaceAll('&','&amp;')}"><img src="../public/globes/${target}.webp" alt="">
    <strong>${B[target].name}</strong><span>From ${B[start].name}</span>
    <small>${days} days</small><small>${(estimate.fuel/1000).toFixed(1)} km/s</small></a>`

@@ -2,6 +2,7 @@ import {clamp,orient,Q,v,V} from '../../sim/math'
 import {lyraRoof} from '../../sim/lyra-hull'
 import {isExpeditionCraft,isDuneVehicle,vehicles,type VehicleId} from '../../sim/vehicles'
 import {serviceDeck,shipExclusion} from '../../sim/imperial-hulls'
+import {evaShipRadius,projectSelene,projectViper} from './variant-hulls'
 
 export type EvaMode='flight'|'deck'|'airlock'|'space'|'surface'
 export type Deck='bridge'|'corridor'|'hangar'|'airlock'
@@ -103,7 +104,9 @@ const stations={
 }
 // The hatch is on the dorsal shell. The carrier uses its starboard pod's
 // outer maintenance gallery, not the ship's centre of mass.
-export function hatch(vehicle:VehicleId){
+export function hatch(vehicle:VehicleId,selene=false){
+ if(vehicle==='viper')return v(.91,.55,-.48)
+ if(vehicle==='pl01'&&selene)return v(3.13,0,-3.61)
  if(isDuneVehicle(vehicle)){
   const {roof,z}=serviceDeck[vehicle]
   return v(0,roof+.39,z)
@@ -116,10 +119,13 @@ export function hatch(vehicle:VehicleId){
  return vehicle==='asterion'?v(0,9.12,-44.3):vehicle==='enterprise'?v(0,69.6,-142):vehicle==='galactica'?v(227,39,-259):vehicle==='aurora'?v(6,34.9,-124):
   vehicle==='starship'?v(0,4.76,-8):v(0,2.27,1.66)
 }
+export const hatchNormal=(vehicle:VehicleId,selene=false)=>vehicle==='viper'||vehicle==='pl01'&&selene?v(1):v(0,1)
 // Single-patch landings stop before the tangent crosses the physical
 // limb. Ordinary overland travel uses a sequence of patches instead.
 export function surfaceRange(base:number,extent=Infinity){return Math.min(base*.46,extent)}
-export function projectHull(p:V,id:VehicleId,r:number){
+export function projectHull(p:V,id:VehicleId,r:number,selene=false){
+ if(id==='viper'){projectViper(p,r);return}
+ if(id==='pl01'&&selene){projectSelene(p,r);return}
  if(isDuneVehicle(id)){
   const {roof}=serviceDeck[id],spec=vehicles[id]
   if(Math.abs(p.x)<spec.beam*.5+r&&Math.abs(p.z)<spec.length*.5+r){
@@ -213,14 +219,14 @@ class Lanyard{
  // A sliding polyline on the pressure shell, not a straight line through
  // the hull. The drum pays out along the actual path and catches radial
  // velocity only at the end of travel. Transverse momentum is preserved.
- solve(anchor:V,p:V,velocity:V,vehicle:VehicleId){
+ solve(anchor:V,p:V,velocity:V,vehicle:VehicleId,selene=false){
   const nodes=this.points
   nodes[0].copy(anchor)
   let length=0
   for(let i=1;i<=segments;i++){
    const a=nodes[i],last=nodes[i-1]
    a.lerpVectors(anchor,p,i/segments)
-   if(i<segments)projectHull(a,vehicle,.09)
+   if(i<segments)projectHull(a,vehicle,.09,selene)
    length+=a.distanceTo(last)
   }
   this.taut=length>=tetherLimit-.02
@@ -257,11 +263,13 @@ export class Suit{
  private displacement=v()
  private contact=v()
  private start=v()
- reset(anchor:V,out:V,id:VehicleId,ground=false){
+ private selene=false
+ reset(anchor:V,out:V,id:VehicleId,ground=false,selene=false){
+  this.selene=selene
   this.anchor.copy(anchor);this.p.copy(out);this.velocity.setScalar(0)
   this.reel=false;this.airborne=false;this.firing=0;this.stride=0
   this.oxygen=oxygenSeconds;this.propellant=jetReserve
-  if(!ground)this.line.solve(anchor,this.p,this.velocity,id)
+  if(!ground)this.line.solve(anchor,this.p,this.velocity,id,this.selene)
  }
  get speed(){return this.velocity.length()}
  get distance(){return this.anchor.distanceTo(this.p)}
@@ -298,13 +306,13 @@ export class Suit{
     this.thrust(work.copy(input.direction).clampLength(0,1).multiplyScalar(h*(input.boost?1.8:.87)))
    }
    p.addScaledVector(velocity,h)
-   this.contact.copy(p);projectHull(p,vehicle,.49)
+   this.contact.copy(p);projectHull(p,vehicle,.49,this.selene)
    this.contact.subVectors(p,this.contact)
    if(this.contact.lengthSq()>1e-10){
     this.contact.normalize()
     velocity.addScaledVector(this.contact,-Math.min(0,this.contact.dot(velocity)))
    }
-   this.line.solve(this.anchor,p,velocity,vehicle)
+   this.line.solve(this.anchor,p,velocity,vehicle,this.selene)
   }
   this.consume(dt,working)
  }
@@ -312,6 +320,9 @@ export class Suit{
   const {p,velocity,work}=this
   const height=floor.water?1.21:eyeHeight
   const walking=input.boost?4.3:2.1
+  const variant=this.selene&&vehicle==='pl01'||vehicle==='viper'
+  const limit=variant?evaShipRadius(vehicle,this.selene):
+   isDuneVehicle(vehicle)?shipExclusion(vehicle)-.31:vehicle==='starship'?7.9:7.25
   this.firing=0
   for(let left=dt;left>1e-8;){
    const h=Math.min(left,1/80)
@@ -327,7 +338,6 @@ export class Suit{
    p.addScaledVector(velocity,h)
    floor.collide(p,.35)
    this.displacement.subVectors(p,floor.centre);this.displacement.y=0
-   const limit=isDuneVehicle(vehicle)?shipExclusion(vehicle)-.31:vehicle==='starship'?7.9:7.25
    const length=this.displacement.length()
    if(length>floor.range||floor.ship!==false&&length<limit){
     this.displacement.normalize()

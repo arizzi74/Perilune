@@ -6,7 +6,7 @@ import {clamp} from '../sim/math'
 import {isCompact} from '../sim/world'
 import {starlight,powerBudget} from './power'
 import {compactReadings} from '../sim/telemetry'
-import {isCarrier} from '../sim/vehicles'
+import {isCarrier,vehicles} from '../sim/vehicles'
 
 export const systemsList=['engine','power','hull','avionics','radiator','life support'] as const
 export type Component=typeof systemsList[number]
@@ -51,7 +51,7 @@ export type Habitat={
 function moduleFor(s:Craft):Habitat{
  // Resource values model the crew compartment, not an entire fleet.
  const carrier=isCarrier(s.vehicle),upper=s.vehicle==='starship'
- const crew=carrier?12:upper?6:2
+ const crew=s.vehicle==='viper'?vehicles.viper.crew:carrier?12:upper?6:2
  const capacity=carrier?2200:upper?360:72
  const supply=crew*(carrier?540:upper?105:18)*.84
  return {enabled:true,health:systemsList.map(()=>1),pressure:101.3,co2:.06,temp:294,battery:capacity,capacity,

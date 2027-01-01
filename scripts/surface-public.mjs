@@ -7,7 +7,7 @@ const name={miller:'Miller',mann:'Mann',edmunds:'Edmunds'}[world]
 assert.ok(name)
 const touch=!!process.env.MOBILE
 const width=+process.env.W||(touch?390:980),height=+process.env.H||(touch?844:630)
-const {browser,p,errors,shot}=await pilot({width,height,touch,quality:process.env.Q||'low'})
+const {browser,p,errors,shot,base}=await pilot({width,height,touch,quality:process.env.Q||'low'})
 p.setDefaultTimeout(180000)
 const hit=async selector=>{
  const el=p.locator(selector).filter({visible:true}).first()
@@ -24,7 +24,7 @@ const plan=async()=>{
  assert.match(await p.locator('#forecast').innerText(),/km\/s/)
 }
 try{
- const response=await p.goto('https://iaiabox.modo2.org/space?start='+world,{waitUntil:'domcontentloaded'})
+ const response=await p.goto(new URL('?start='+world,base).href,{waitUntil:'domcontentloaded'})
  assert.equal(response.status(),200)
  await p.waitForSelector('#boot',{state:'detached'})
  await until('orbit')

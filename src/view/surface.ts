@@ -33,6 +33,10 @@ import {Imprints} from '../expedition/surface/tracks'
 import {seaSwell,shorelineLimit,swellWeight,waveRate} from '../expedition/surface/swell'
 import {terrainNormals} from '../expedition/surface/normals'
 import type {RideMotion} from '../expedition/surface/mobility'
+import {impactField} from './selene-regolith'
+import {SELENE,overApron,portFrame,surfaceDistance} from '../selene/site'
+import {createMoonbase,MOONBASE_SITE,moonbaseObstacles,updateMoonbase} from './moonbase'
+import {resolveTraffic,trafficBlocks} from './moonbase-traffic'
 
 function local(p:V,axes:Axes){return v(p.dot(axes.x),p.dot(axes.y),p.dot(axes.z))}
 function inertial(p:V,axes:Axes){
@@ -71,6 +75,11 @@ export class Surface{
  set lightning(value:boolean){this.weather.lightning=value}
  cycleWeather(){this.weather.cycle()}
  private datum?:ReturnType<typeof groundHeight>
+ private moonbase?:T.Group
+ private lunarPortTerrain=false
+ private lunarDeck=0
+ private lunarContact?:number
+ private lunarFlight=-1
  private dynamicSea?:ReturnType<typeof groundHeight>
  private waveRate=1
  private wetPatch=false
@@ -86,6 +95,11 @@ export class Surface{
   if(this.survey)return this.survey.height(x,z)
   if(this.dynamicSea)return this.dynamicSea(x,z)
   const base=this.meshHeight?.(x,z)??0
+  if(this.lunarPortTerrain){
+   if(x*x+z*z<MOONBASE_SITE.padRadius**2)return this.lunarDeck
+   if(Math.abs(x)<13.95&&z>-168&&z<-56)return Math.max(base,this.lunarDeck-.135)
+   if(x>54&&x<126&&z>6&&z<60)return Math.max(base,this.lunarDeck-.06)
+  }
   return this.water?this.liquidHeight(x,z,base):this.field.relief?Math.max(base,this.field.relief(x,z)):base
  }
  private liquidHeight(x:number,z:number,base:number){
@@ -103,10 +117,12 @@ export class Surface{
  resolveWalker(p:V,radius:number){
   this.footprints.resolve(p,radius)
   this.localSurvey?.resolve(p,radius)
+  if(this.lunarPortTerrain&&this.moonbase?.visible)resolveTraffic(this.moonbase,p,radius)
  }
+ private blockedByLunarTraffic=(x:number,z:number)=>!!this.moonbase&&trafficBlocks(this.moonbase,x,z)
  walkWaypoint(from:V,to:V,reach:number,centre:V,shipRadius:number){
   return this.footprints.path.waypoint(from,to,reach,this.travelling?offMap:centre,shipRadius,this.range,
-   (x,z)=>this.surfaceHeight(x,z),this.localSurvey?.blocked)
+   (x,z)=>this.surfaceHeight(x,z),this.lunarPortTerrain&&this.moonbase?.visible?this.blockedByLunarTraffic:this.localSurvey?.blocked)
  }
  group=new T.Group()
  groundMat=standard(0xffffff,.04,.89,{transparent:true})
@@ -126,7 +142,7 @@ export class Surface{
  water=false
  level=0
  rockLevel=false
- private uniform={lunar:{value:new T.Texture()},stone:{value:new T.Texture()},rocks:{value:new T.Texture()},planet:{value:0},sea:{value:0},tClock:{value:0},fade:{value:0},anchor:{value:v()},direction:{value:v()},sunVec:{value:v()},floating:{value:0},
+ private uniform={basins:{value:new T.Texture()},lunar:{value:new T.Texture()},stone:{value:new T.Texture()},rocks:{value:new T.Texture()},planet:{value:0},sea:{value:0},tClock:{value:0},fade:{value:0},anchor:{value:v()},direction:{value:v()},sunVec:{value:v()},floating:{value:0},
   groundTint:{value:new T.Color()},hazeColor:{value:new T.Color()},fogDensity:{value:0},extent:{value:0},coast:{value:false},
   patchOffset:{value:new T.Vector2()},iceHeight:{value:0},iceSun:{value:v()},iceEast:{value:v()},iceCover:{value:0},
   splashWave:{value:v()},tideField:{value:new T.Vector4()},tideForm:{value:v(MILLER_WAVE.height,MILLER_WAVE.power,MILLER_WAVE.mean)}}
@@ -134,7 +150,7 @@ export class Surface{
  constructor(random:T.Texture){
   // Until the first land approach, let the dormant soil samplers share
   // the resident noise map. Open water uses procedural waves alone.
-  this.uniform.rocks.value=this.uniform.lunar.value=this.uniform.stone.value=random
+  this.uniform.basins.value=this.uniform.rocks.value=this.uniform.lunar.value=this.uniform.stone.value=random
   this.landscape=new SurfaceScene(random,this.field,this.weather)
   this.groundMat.onBeforeCompile=shader=>{
    const args=this.uniform
@@ -195,6 +211,12 @@ export class Surface{
   const sag=(x*x+z*z)/(2*r)
   p.addScaledVector(this.localN,-sag)
   let h=(this.water?0:relief(this.body,p.x,p.y,p.z))-sag
+  if(this.lunarPortTerrain){
+   // The flight datum is the finished pad. Keep the underlying terrain
+   // below its geometry so the two surfaces never flicker on approach.
+   const d=Math.hypot(x-SELENE.hubX,z-SELENE.hubZ)
+   h-=.31*(1-smooth(d,405,468))
+  }
   // Broad undulations fill in the low-resolution Earth elevation raster.
   // Preserve the touchdown height and tie the subgrid relief to the crust.
   if(this.rural){
@@ -214,15 +236,21 @@ export class Surface{
   const blend=smooth(Math.hypot(x,z),8,42)
   return center*(1-blend)+h*blend
  }
- private mesh(f:Flight,axes:Axes,level:number){
+ private mesh(f:Flight,axes:Axes,level:number,lunarPortTerrain=false){
   const {d}=f
   const prior=this.localAnchor,priorId=this.body
   const sameFlight=this.flight===f.startCount&&priorId===d.id
   this.flight=f.startCount
   this.body=d.id;this.level=level
+  this.lunarPortTerrain=lunarPortTerrain
+  if(lunarPortTerrain&&this.uniform.basins.value===this.uniform.rocks.value)this.uniform.basins.value=impactField()
+  this.lunarDeck=SELENE.radius+SELENE.deck-d.base
   const profile=groundProfile(d.id)
   const procedural=profile.kind>=20
-  this.localN=local(d.n,axes);this.localE=local(d.east,axes);this.localS=local(d.north,axes).negate()
+  const lunarAxes=lunarPortTerrain?portFrame(axes):undefined
+  this.localN=local(lunarAxes?.y??d.n,axes)
+  this.localE=local(lunarAxes?.x??d.east,axes)
+  this.localS=lunarAxes?local(lunarAxes.z,axes):local(d.north,axes).negate()
   this.localAnchor=this.localN.clone().multiplyScalar(d.base)
   // The navigation frame follows the hull. Keep a separate origin for
   // the rocks so a small sideways drift cannot reroll the whole field.
@@ -290,7 +318,7 @@ export class Surface{
   // Earth adds close meadow geometry in the final metres. Other dry
   // sites with the full grid and an aligned pad can reuse their mesh.
   this.landingGrid=approach&&padReady&&d.id!=='earth'||nearSea&&this.water
-  const detail=tide?(small?172:244):nearSea?(small?152:216):frontier?(small?126:194):
+  const detail=lunarPortTerrain?(small?126:200):tide?(small?172:244):nearSea?(small?152:216):frontier?(small?126:194):
    procedural&&d.b.r<1000?(small?68:96):
    procedural?(small?[94,82,72,64]:[142,126,112,96])[keepRidges?0:level]:small?100:152
   const grid=new T.PlaneGeometry(1,1,detail,detail)
@@ -298,6 +326,12 @@ export class Surface{
   const h=level===0?0:level===1?150:level===2?1400:9000
   const far=level===0?23000:level===1?55000:level===2?114000:158000
   const axis=(u:number)=>{
+   if(lunarPortTerrain){
+    // Share a fixed survey across all the descent LODs. Reserve more
+    // resolution for the bright crest than an ordinary landing needs.
+    const t=Math.abs(u),outer=Math.max(0,(t-.73)/.27)
+    return 1250*u+420*u**3+Math.sign(u)*155000*outer**4
+   }
    if(nearSea){
     const tail=Math.max(0,(Math.abs(u)-.79)/.21)
     return 102*u+317*u*u*u+Math.sign(u)*23000*tail**5
@@ -330,6 +364,7 @@ export class Surface{
    }
   }else{
    const center=padReady?this.elevation(0,0):undefined
+   if(lunarPortTerrain)datum.fill(1)
    for(let i=0;i<pos.count;i++){
     const x=axis(pos.getX(i)*2),z=axis(pos.getZ(i)*2)
     pos.setXYZ(i,x,this.height(x,z,center),z)
@@ -373,6 +408,7 @@ export class Surface{
   else this.meshHeight=groundHeight(grid)
   this.landscape.rebuild(f,this,this.meshHeight!,small,this.uniform.stone.value)
   this.monolith.rebuild(f,this,this.field,small)
+  if(lunarPortTerrain)this.markLunarPort()
  }
  private meshHeight?:ReturnType<typeof groundHeight>
  // Test the whole boom against the same triangles used to place the rocks.
@@ -444,6 +480,7 @@ export class Surface{
     const radius=start+rand()**(pass===0?1.8:pass===1?1.7:1)*width
     const x=radius*Math.cos(theta)+dx,z=radius*Math.sin(theta)+dz
     const size=Math.min(span*.04,pass===0?.74:pass===1?5.4:.22)*(.082+rand()**3)*(this.body==='earth'?.42:1)
+    if(this.body==='moon'&&this.onLunarApron(x,z))continue
     const y=height(x,z)
     if((this.body==='titan'||this.uniform.planet.value>=28&&this.uniform.planet.value!==30)&&y<.26+size*.7)continue
     dummy.position.set(x,y-.07*size,z)
@@ -462,6 +499,38 @@ export class Surface{
    rock.castShadow=true;rock.receiveShadow=true
    this.stones.add(rock)
   }
+ }
+ private onLunarApron(x:number,z:number){
+  const {localAnchor:a,localE:e,localS:s}=this
+  return overApron(a.x+x*e.x+z*s.x,a.y+x*e.y+z*s.y,a.z+x*e.z+z*s.z)
+ }
+ private markLunarPort(){
+  for(const item of moonbaseObstacles){
+   if(item.x===90&&item.z===36)this.field.building(item.x,item.z,47,21)
+   else if(item.x===105&&item.z===53)this.field.building(item.x,item.z,21,12)
+   else this.field.block(item.x,item.z,item.radius)
+  }
+  for(const [a,b] of [[.85,2.57],[3.62,4.68],[4.93,5.61]]){
+   for(let p=a;p<b;p+=.026)this.field.block(60.4*Math.cos(p),60.4*Math.sin(p),1.08)
+  }
+  this.field.mark('selene-perilune','Perilune · Arrivals',57,this.lunarDeck,-27,4)
+ }
+ private showLunarPort(f:Flight,axes:Axes,dist:number){
+  if(dist>10000){if(this.moonbase)this.moonbase.visible=false;this.lunarContact=undefined;return}
+  if(!this.moonbase){
+   this.moonbase=createMoonbase()
+   this.group.add(this.moonbase)
+  }
+  const {x,y,z,center}=portFrame(axes)
+  const inverse=this.group.quaternion.clone().invert()
+  this.moonbase.position.copy(center).sub(f.s.p).sub(this.group.position)
+   .addScaledVector(y,-MOONBASE_SITE.padDeckY).applyQuaternion(inverse)
+  this.moonbase.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).premultiply(inverse)
+  this.moonbase.visible=true
+  if(this.lunarFlight!==f.startCount){this.lunarFlight=f.startCount;this.lunarContact=undefined}
+  if(f.s.onGround&&dist<MOONBASE_SITE.padRadius)this.lunarContact??=f.clock
+  else this.lunarContact=undefined
+  updateMoonbase(this.moonbase,f.clock,this.lunarContact===undefined?-1:Math.max(0,f.clock-this.lunarContact))
  }
  // More distant terrain uses moving tangents, without shifting the
  // landing site, parked craft or landmarks in the simulation.
@@ -483,6 +552,7 @@ export class Surface{
  private showLanding(visible:boolean){
   if(this.survey)this.survey.visible=visible
   this.ground.visible=this.landscape.group.visible=this.stones.visible=visible&&!this.survey
+  if(this.moonbase)this.moonbase.visible=visible&&this.lunarPortTerrain
   if(this.offsite)this.offsite.mesh.visible=!visible
   this.prints.pause(!visible||!!this.survey)
   if(visible)this.uniform.patchOffset.value.copy(this.originalOffset)
@@ -536,6 +606,7 @@ export class Surface{
    }
    this.scatter.update(p,this.footprints,(x,z)=>this.surfaceHeight(x,z),(x,z)=>{
     if(this.liquidAt(x,z))return true
+    if(this.body==='moon'&&!frame.away&&this.onLunarApron(x,z))return true
     if(frame.away)return false
     if(!site)return Math.hypot(x,z)<center
     return Math.hypot(padX(site.port.id,x+site.offset),z)<center||
@@ -585,6 +656,7 @@ export class Surface{
   }
   if(f.port?.onChart&&s.onGround){
    this.monolith.group.visible=false
+   if(this.moonbase)this.moonbase.visible=false
    // ImperialLanding draws the site and the actual terrain. Keep just
    // the EVA equipment and vehicle under the shared rotating frame.
    if(!this.survey?.matches(f.port,s.vehicle)){
@@ -636,7 +708,9 @@ export class Surface{
   const axes=e.axes(d.id)
   const level=d.height<73?0:d.height<900?1:d.height<6700?2:3
   const unit=local(d.n,axes)
-  const drift=unit.distanceTo(this.localN)*d.base
+  const lunarDistance=d.id==='moon'?surfaceDistance(unit):Infinity
+  const lunarPortTerrain=lunarDistance<(this.lunarPortTerrain?5250:4750)
+  const drift=lunarPortTerrain?0:unit.distanceTo(this.localN)*d.base
   // Avoid rebuilding identical terrain at 73 m and again at contact.
   // A drifted site still needs the level pad centred under the feet.
   const touchdown=s.onGround&&!this.touching
@@ -646,11 +720,13 @@ export class Surface{
   const settle=touchdown&&!aligned&&drift>.005&&(this.uniform.planet.value>=20||this.landingGrid)
   const shore=(d.id==='earth'||knownAir(d.id))&&d.water!==this.wetPatch
   if(d.id!==this.body||this.level!==level||this.flight!==f.startCount||this.landscape.needsSurvey(f)||shore||settle||
-   drift>Math.min([11,360,3600,24000][level],d.b.r*(level?.09:.022)))this.mesh(f,axes,level)
+   this.lunarPortTerrain!==lunarPortTerrain||drift>Math.min([11,360,3600,24000][level],d.b.r*(level?.09:.022)))
+   this.mesh(f,axes,level,lunarPortTerrain)
   this.touching=s.onGround
   const n=inertial(this.localN,axes),x=inertial(this.localE,axes),z=inertial(this.localS,axes)
   this.group.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,n,z))
   this.group.position.copy(n).multiplyScalar(this.localAnchor.length()).sub(s.p)
+  this.showLunarPort(f,axes,lunarDistance)
   this.uniform.tClock.value=f.clock*this.waveRate
   this.prints.update(f.clock,f.startCount,s.onGround&&!d.water,this.weather.rain,this.weather.storm,this.driver)
   this.landscape.update(f,this)

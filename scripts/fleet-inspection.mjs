@@ -144,7 +144,7 @@ for(const [index,id] of orders.entries()){
  const checks=rows.filter(r=>r.vehicle===title).length
  assert.ok(checks>0&&summaries[id],title)
  const ship={...old,id,name:title,role:details[id]?.[0]??old.role,summary:summaries[id],checks,
-  url:'https://iaiabox.modo2.org/space/?hangar=1&vehicle='+id,matches:[title]}
+  url:'https://arizzi74.github.io/perilune/play/?hangar=1&vehicle='+id,matches:[title]}
  if(details[id]&&views.every(angle=>existsSync(frame(id,angle)))){
   ship.images={}
   for(const angle of views){

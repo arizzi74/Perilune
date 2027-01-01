@@ -9,7 +9,7 @@ import {compactReadings} from '../sim/telemetry'
 import {Flight} from '../sim/flight'
 import {flyCourse,gearLock,imperialOrder,plotOrder} from './imperial-orders'
 import {imperialIntent} from '../shared/imperial-commands.mjs'
-import {courseIntent} from '../shared/pilot.mjs'
+import {courseIntent,specialFlightActions,specialFlightIntent} from '../shared/pilot.mjs'
 import {echoes} from '../sim/tesseract'
 import {isGiant,Id,B,jumpClearance,destinations as ids,exotic,systems,regionOf,LIGHT_YEAR,solid,isCompact,isHole,isFrontier,isMassiveHole,fictionalLink} from '../sim/world'
 import {secondsToCrest} from '../sim/terrain'
@@ -48,6 +48,8 @@ export function currentState(hud:Hud){
   requestedInclinationDeg:f.pending?.inc??f.guidance?.inc,
   carrierPrimary:f.carrier?.primary,carrierName:f.carrier?carrierName(f.carrier.vehicle):undefined,
   canDeploy:f.canDeployLander,canRecover:f.canRecoverLander,canRendezvous:f.canRendezvous,
+  ...(s.vehicle==='galactica'?{canLaunchViper:f.canLaunchViper}:{}),
+  ...(s.vehicle==='viper'?{canReturnViper:f.canReturnViper,canRecoverViper:f.canRecoverViper,viperReturning:f.viperReturning}:{}),
   podDistanceM:Number.isFinite(f.carrierPortDistance)?round(f.carrierPortDistance):undefined,
   carrierRelativeMS:Number.isFinite(f.carrierSpeed)?round(f.carrierSpeed):undefined,
   propellantCapacityKg:s.spec.propellant,totalMassKg:Math.round(s.mass),thrustN:s.spec.thrust,offloadedKg:Math.round(s.offloaded),
@@ -65,7 +67,7 @@ export function currentState(hud:Hud){
   weatherBody:hud.view.rig.weather?hud.view.rig.weatherId:undefined,
   cloudRate:hud.view.rig.weather?hud.view.rig.weatherSpeed:hud.view.sky.weatherRate,
   camera:hud.view.rig.iceSky?'sky':hud.view.rig.mode,attitude:s.control,
-  autopilot:f.port?.auto?'Landing at '+f.port.site:f.liners.pilot?.auto?'Heighliner to '+B[f.liners.pilot.to].name:f.guidance?.label||'off'}
+  autopilot:f.port?.auto?'Landing at '+f.port.site:f.liners.pilot?.auto?'Heighliner to '+B[f.liners.pilot.to].name:f.viperReturning?'Viper recovery assist':f.guidance?.label||'off'}
 }
 export class Computer{
  copilot?:Copilot
@@ -139,7 +141,10 @@ export class Computer{
    this.action('drive/'+amount)
    return f.events[0]!==prior?f.events[0].text:'Drive selection unavailable.'
   }
-  if(this.hud.view?.hangar?.open&&action!=='answer')this.action('close')
+  if(this.hud.view?.hangar?.open&&action!=='answer'){
+   if(specialFlightActions.includes(action))return 'Return to the active flight before giving this order.'
+   this.action('close')
+  }
   if(f.falling&&!['answer','pause','resume','camera','telemetry','flight','rate'].includes(action))return 'Free fall is one-way. Select New flight to start again.'
   switch(action){
    case 'deployLander':case 'recoverLander':case 'rendezvous':{
@@ -147,6 +152,20 @@ export class Computer{
     if(why)return why
     this.action('flight-silent')
     this.action(action==='deployLander'?'deploy-lander':action==='recoverLander'?'recover-lander':'rendezvous')
+    return f.events[0]?.text||'Check the flight log.'
+   }
+   case 'launchViper':case 'returnViper':case 'recoverViper':{
+    if(action==='returnViper'&&f.viperReturning)return 'Viper recovery assist is active.'
+    const why=action==='launchViper'?f.viperLaunchUnavailable:action==='returnViper'?f.viperReturnUnavailable:f.viperRecoveryUnavailable
+    if(why)return why
+    this.action('flight-silent')
+    this.action(action==='launchViper'?'launch-viper':action==='returnViper'?'return-viper':'recover-viper')
+    return f.events[0]?.text||'Check the flight log.'
+   }
+   case 'landAtSelene':{
+    if(f.s.vehicle!=='pl01')return 'Use the PL-01 lunar lander to approach pad 10B.'
+    if(f.s.primary!=='moon'&&target!=='moon')return 'From here, say “Jump to the Moon and land at Selene Terminal” to request both steps.'
+    this.action('land-selene')
     return f.events[0]?.text||'Check the flight log.'
    }
    case 'horizon':{
@@ -221,6 +240,8 @@ export class Computer{
     this.action('flight-silent');this.action('record')
     return 'Showing atmospheric entry data.'
    case 'gear':case 'shield':
+    if(action==='gear'&&f.s.vehicle==='viper'&&(mode==='on'||mode==='off'))
+     return f.setViperGear(mode==='on')??'Recovery gear is locked during this phase.'
     const locked=action==='gear'&&gearLock(f)
     if(locked)return locked
     if(action==='gear'&&f.s.descent)return 'The landing gear stayed with the descent stage.'
@@ -339,7 +360,13 @@ export class Computer{
   const result=this.copilot?.prepare(command.action,command.mode)
   if(result)await result
   if(stale())return 'Flight changed. Please repeat your request.'
-  const state={primary:f.d.id,target:f.target,gateTarget:f.gateTarget,phase:f.phase,destination:f.liners.pilot?.to}
+  const state={primary:f.d.id,target:f.target,gateTarget:f.gateTarget,phase:f.phase,destination:f.liners.pilot?.to,vehicle:f.s.vehicle}
+  const special=specialFlightIntent(text,state)
+  if(special||specialFlightActions.includes(command.action)){
+   if(!special||special.action!==command.action||(special.target??null)!==(command.target??null))
+    return 'No flight changes made. Please repeat the order.'
+   return this.execute(special)
+  }
   const course=courseIntent(text,state)
   const order:Command|undefined=course??imperialIntent(text,f.d.id,f.target,state)
   if(atlasAction(command.action)||order&&atlasAction(order.action)||course){

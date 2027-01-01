@@ -28,7 +28,7 @@ const featured=selected!=='expedition',lesson=selected==='return'||selected==='l
 const {title,film,timeline,route:simulatorRoute,captions,subject}=films[selected]
 const {chapters,total,fps,stamp}=await import('../src/tour/'+timeline+'.ts')
 const dune=selected==='imperium'
-const base=(process.env.TEST_BASE||(proof?'http://127.0.0.1:5178/space':'https://iaiabox.modo2.org/space')).replace(/\/?$/,'/')
+const base=(process.env.TEST_BASE||(proof?'http://127.0.0.1:5178/space':'https://arizzi74.github.io/perilune/play/')).replace(/\/?$/,'/')
 if(selected==='spacetime'){
  assert.equal(fps,24)
  assert.equal(total/fps,20)

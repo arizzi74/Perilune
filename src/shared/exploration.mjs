@@ -4,7 +4,7 @@ import {beyondIntent} from './beyond.mjs'
 // or model reply is ever interpreted as a UI action, URL or JavaScript.
 export const vehicleNames=Object.freeze({
  ornithopter:'Kite ornithopter',lighter:'Spice lighter',ixian:'Ixian courier',
- pl01:'PL-01',starship:'SpaceX Starship',galactica:'Battlestar Galactica',aurora:'Aurora',lyra:'Lyra',asterion:'Asterion',enterprise:'USS Enterprise-D',
+ viper:'Viper Mark VIIb',pl01:'PL-01',starship:'SpaceX Starship',galactica:'Battlestar Galactica',aurora:'Aurora',lyra:'Lyra',asterion:'Asterion',enterprise:'USS Enterprise-D',
  eagle:'Apollo LM · Eagle',apollo:'Apollo CSM',dragon:'Crew Dragon',soyuz:'Soyuz TMA',
  shuttle:'Space Shuttle',nuclear:'Kestrel NTR',modular:'Meridian'
 })
@@ -12,6 +12,7 @@ const profiles=[
  ['ornithopter',/^(?:dune )?(?:kite|(?:kite )?(?:orni ?)?thopter)$/],
  ['lighter',/^(?:dune )?(?:spice )?lighter$/],
  ['ixian',/^(?:dune )?ixian(?: courier)?$/],
+ ['viper',/^(?:colonial )?viper(?: (?:mark |mk ?)?(?:vii|7|seven) ?b?)?$/],
  ['pl01',/^pl ?(?:0 ?1|zero one)$/],['starship',/^(?:space ?x )?star ?ship$/],
  ['asterion',/^(?:asterion|alcubierre(?: drive)?(?: ship| spacecraft| explorer)?)$/],
  ['enterprise',/^(?:(?:u\.? ?s\.? ?s\.? )?enterprise(?:[ -]?d| delta)?|(?:n ?c ?c[ -]?)?1701[ -]?d)$/],

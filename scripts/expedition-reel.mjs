@@ -34,7 +34,7 @@ async function typography(){
  #close p{font:500 16px Inter;letter-spacing:.18em;text-transform:uppercase;color:#b8c5d5;position:absolute;bottom:40px}
  </style>
  <section id="open"><div class="brand"><img src="../../public/mark.svg">Perilune</div><h1>Expedition</h1></section>
- <section id="close"><img src="../../public/mark.svg"><strong>Perilune</strong><a>iaiabox.modo2.org/space</a><p>Captured in the simulator &nbsp; / &nbsp; Original score</p></section>`
+ <section id="close"><img src="../../public/mark.svg"><strong>Perilune</strong><a>arizzi74.github.io/perilune/play/</a><p>Captured in the simulator &nbsp; / &nbsp; Original score</p></section>`
  writeFileSync(title,design)
  const browser=await chromium.launch({executablePath:exe,args:['--disable-gpu','--no-sandbox']})
  try{
@@ -104,7 +104,7 @@ let captions='WEBVTT\n\n'
 for(const c of chapters){
  captions+=clock(c.frame)+' --> '+clock(c.next-1)+'\n'+c.where+' · '+c.title+'\n['+soundCues[c.i]+']\n\n'
 }
-captions+=clock(endCard)+' --> '+clock(total-1)+'\nPerilune · iaiabox.modo2.org/space\n[Music fades to silence.]\n'
+captions+=clock(endCard)+' --> '+clock(total-1)+'\nPerilune · arizzi74.github.io/perilune/play/\n[Music fades to silence.]\n'
 writeFileSync(captionFile,captions)
 const images=folder+'/'+(only||rough?'stills':'scenes')+'.webp'
 for(const c of chapters){

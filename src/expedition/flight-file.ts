@@ -119,7 +119,8 @@ function surface(site:Checkpoint['site']){
 export function reviewCheckpoint(input:Checkpoint):FlightPreview|undefined{
  try{
   const {state:s,site}=input
-  if(!plain({state:s,site,mission:input.mission})||!fields(s,keyList+' ephemeris carrier docked scenario target began shipTime clockLag linerLinks linerTarget arrakisSite squall freight odyssey')||
+  if(!plain({state:s,site,mission:input.mission})||!fields(s,keyList+' ephemeris carrier docked berthedViper viperRail scenario target began shipTime clockLag linerLinks linerTarget arrakisSite squall freight odyssey seleneLander')||
+   s.seleneLander!==undefined&&(s.seleneLander!==true||s.body.vehicle!=='pl01')||
    s.odyssey!==undefined&&!validOdyssey(s.odyssey,s.ephemeris.time)||
    s.linerTarget!==undefined&&(!isPort(s.linerTarget)||s.linerTarget!==s.target)||
    s.freight!==undefined&&(!fields(s.freight,'at rising')||!liftValid(s.freight)||!s.body.onGround||s.body.primary!=='ix')||
@@ -129,8 +130,12 @@ export function reviewCheckpoint(input:Checkpoint):FlightPreview|undefined{
     !districts.some(place=>place.id===s.squall!.origin&&(s.body.primary==='arrakis'||place.x===0)))||
    !positions(s.ephemeris)||!seconds(s.began)||s.began>s.ephemeris.time+.01||!seconds(s.shipTime??0)||!seconds(s.clockLag??0)||
    !scenarioOk(s.scenario)||!idOk(s.target)||!validShip(s)||s.body.throttle!==0||s.body.burn>.001||!surface(site))return
-  for(const other of [s.docked,s.carrier])if(other!==undefined&&(!fields(other,keyList)||!validShip(other)))return
-  if(s.carrier&&s.docked||s.carrier&&!isCarrier(s.carrier.body.vehicle)||s.docked&&!isCarrier(s.body.vehicle))return
+  for(const other of [s.docked,s.carrier,s.berthedViper])if(other!==undefined&&(!fields(other,keyList)||!validShip(other)))return
+  const fighterSortie=s.body.vehicle==='viper'&&s.carrier?.body.vehicle==='galactica'
+  if(s.carrier&&(!isCarrier(s.carrier.body.vehicle)||s.body.vehicle==='viper'&&!fighterSortie))return
+  if(s.docked&&(s.docked.body.vehicle!=='pl01'||!fighterSortie&&(s.carrier||!isCarrier(s.body.vehicle))))return
+  if(s.berthedViper&&(s.berthedViper.body.vehicle!=='viper'||s.body.vehicle==='viper'||
+    s.body.vehicle!=='galactica'&&s.carrier?.body.vehicle!=='galactica'))return
   const mission=readProgress(input.mission)
   if(input.mission!==undefined&&!mission)return
   const trial=new Flight()

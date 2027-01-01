@@ -97,7 +97,7 @@ export class Journal {
   if(warning&&this.fault!==warning)this.add(warning,'crew')
   this.fault=warning;this.walk=walk
  }
- get canSave(){const f=this.f;return !(f.port&&!f.s.onGround||f.plunge||f.jump||f.liners.pilot||f.s.destroyed||f.ap||f.s.burn>.001||f.s.throttle)}
+ get canSave(){const f=this.f;return !(f.port&&!f.s.onGround||f.plunge||f.jump||f.liners.pilot||f.s.destroyed||f.ap||f.viperReturning||f.s.burn>.001||f.s.throttle)}
  save(){
   if(!this.canSave)return false
   const row:Save={...this.header(),state:this.f.snapshot(),site:this.f.surfacePoint,mission:this.tracker?.checkpoint()}

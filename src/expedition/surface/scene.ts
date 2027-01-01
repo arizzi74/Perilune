@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {surfaceDistance} from '../../selene/site'
 import {parentOf,type Key} from '../../sim/world'
 import type {Flight} from '../../sim/flight'
 import {clamp,seeded,smooth,v,type V} from '../../sim/math'
@@ -92,6 +93,8 @@ export class SurfaceScene{
   this.baseHeight=height(0,0)
   u.grAnchor.value.set(0,this.baseHeight,0)
   if(level>(wide||settled?2:1)||id==='mann'||id==='miller')return
+  // Selene supplies its own equipment, radio masts and traverse points.
+  if(id==='moon'&&surfaceDistance(localN)<1)return
   this.settlement=settled&&landmark==='plain'
   if(!ready(f,this.settlement)){this.deferred=true;return}
   const delta=this.reference.clone().sub(localAnchor)

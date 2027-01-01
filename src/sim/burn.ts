@@ -39,10 +39,11 @@ function unavailable(s:Craft,d:Instruments){
 export function validateBurn(f:Flight,o:BurnOrder):string{
  const {s,d}=f
  if(!o||![o.delay,o.radial,o.along,o.normal].every(Number.isFinite))return 'Enter a finite number in every field.'
+ if(f.viperLaunchProgress!==undefined)return 'Wait for catapult release before planning a burn.'
  if(f.jump||f.plunge||f.tesseract||f.lap)return 'Return to orbital flight before planning a burn.'
  const why=unavailable(s,d)
  if(why)return why
- if(f.ap||s.throttle||f.axes.lengthSq()||f.translation.lengthSq())return 'Cut thrust and disengage guidance first.'
+ if(f.ap||f.viperReturning||s.throttle||f.axes.lengthSq()||f.translation.lengthSq())return 'Cut thrust and disengage guidance first.'
  if(radialTrack(d))return 'A radial trajectory has no stable orbital plane.'
  const limit=burnDelayLimit(f)
  if(!(o.delay>=0&&o.delay<=limit))return 'Choose a delay from 0 to '+Math.floor(limit)+' s.'

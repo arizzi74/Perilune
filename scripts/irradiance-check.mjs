@@ -13,7 +13,7 @@ mkdirSync('checks/survey-profile',{recursive:true})
 const pick=s=>p.locator(s).filter({visible:true}).first()[phone?'tap':'click']()
 try{
  p.setDefaultTimeout(155000)
- p.on('request',r=>{if(r.url().includes('/space/api/'))calls.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))calls.push(r.url())})
  await p.goto(base+'?plan=betapicc',{waitUntil:'domcontentloaded'})
  await p.locator('#boot').waitFor({state:'detached'})
  await p.locator('#survey-profile summary').waitFor()

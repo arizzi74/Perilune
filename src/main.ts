@@ -4,6 +4,7 @@ import {availableDestination} from './sim/catalog'
 import {isScenicPass} from './expedition/optics/routes'
 import {polarTarget,footprintIds} from './expedition/optics/polar'
 import {vistas} from './expedition/galaxy/vistas'
+import {sortieFor} from './selene/flights'
 import {odysseyFor} from './odyssey/catalog'
 import {journeyFor} from './expedition/journey'
 import './ui/style.css'
@@ -161,7 +162,7 @@ async function initialize(){
  const site=params.get('site'),plan=params.get('plan')
  const gate=params.get('gate'),destination=params.get('exit')
  const chapter=params.get('journey')??''
- const journey=!site&&!deep&&!dune&&!params.has('heighliner')&&(odysseyFor(chapter)??journeyFor(chapter))
+ const journey=!site&&!deep&&!dune&&!params.has('heighliner')&&(sortieFor(chapter)??odysseyFor(chapter)??journeyFor(chapter))
  if(journey)controls.action('journey/'+journey.id)
  const missingSite=site&&!placeSite(flight,site,selectedVehicle)
  if(params.get('survival')==='1')configure(flight.s,true)

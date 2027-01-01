@@ -1,3 +1,4 @@
+import {searchSorties} from '../selene/flights'
 import {odysseyChapters,searchOdyssey} from '../odyssey/catalog'
 import {icon as i,esc} from '../ui/icons'
 import {journeyPicture,type Journey} from '../imperium/journeys'
@@ -17,7 +18,8 @@ function tripCard(j:Journey,compact=false){
   '<small>'+name+' · '+mode+'</small><strong>'+title+'</strong>'+(compact?'':'<span>'+description+'</span>')+i('ArrowUpRight',18)+'</button>'
 }
 
-export function odysseyCards(chapters:readonly typeof odysseyChapters[number][]=odysseyChapters,compact=false){
+type FlightCard={id:string,title:string,description:string,image:string,place:string,label:string}
+export function odysseyCards(chapters:readonly FlightCard[]=odysseyChapters,compact=false){
  return chapters.map(c=>'<button class="ex-card ex-trip" data-ex="go/journey/'+c.id+'" aria-label="Start new flight · '+c.title+' · '+c.description+'">'+
   '<img src="'+base+c.image+'" loading="lazy" decoding="async" alt="">'+
   '<small>'+c.place+' · '+c.label+'</small><strong>'+c.title+'</strong>'+(compact?'':'<span>'+c.description+'</span>')+i('ArrowUpRight',18)+'</button>').join('')
@@ -54,7 +56,7 @@ export function journeyList(){
 export function filterJourneys(content:HTMLElement,query=''){
  const {trips,missions,worlds,district}=matchingJourneys(query)
  const cards=content.querySelector<HTMLElement>('.ex-trips')!
- const chapters=searchOdyssey(query)
+ const chapters=[...searchSorties(query),...searchOdyssey(query)]
  cards.hidden=!trips.length&&!chapters.length
  cards.innerHTML=odysseyCards(chapters)+trips.map(j=>tripCard(j)).join('')
  content.querySelector<HTMLElement>('.ex-trip-plans')!.innerHTML=missions.map(p=>

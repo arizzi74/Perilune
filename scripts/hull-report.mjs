@@ -11,7 +11,7 @@ const {vehicles,vehicleIds}=await tsImport('../src/sim/vehicles.ts',import.meta.
 const [bay='checks/hulls',lift='checks/launch-hulls',chairs='checks/cabins',rooms='checks/interiors']=process.argv.slice(2)
 const output='checks/Perilune-hull-audit'
 await mkdir('checks',{recursive:true})
-const base='https://iaiabox.modo2.org/space/'
+const base='https://arizzi74.github.io/perilune/play/'
 const read=async (folder,group)=>{
  const rows=[]
  for(const file of (await readdir(folder)).sort()){

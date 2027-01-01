@@ -1,7 +1,7 @@
 import {G0,RAD,v} from './math'
 
 // Ordered from fastest to slowest manual angular response.
-export const vehicleIds=['pl01','ornithopter','eagle','dragon','soyuz','ixian','apollo','starship','shuttle','modular','lighter','nuclear','asterion','lyra','aurora','enterprise','galactica'] as const
+export const vehicleIds=['viper','pl01','ornithopter','eagle','dragon','soyuz','ixian','apollo','starship','shuttle','modular','lighter','nuclear','asterion','lyra','aurora','enterprise','galactica'] as const
 export type VehicleId=typeof vehicleIds[number]
 export const duneVehicles=['ornithopter','lighter','ixian'] as const
 export type DuneVehicle=typeof duneVehicles[number]
@@ -11,10 +11,10 @@ export const isCarrier=(id:VehicleId):id is CarrierId=>id==='galactica'||id==='a
 export const carrierName=(id:VehicleId)=>id==='aurora'?'Aurora':'Galactica'
 export type WarpShip='asterion'|'enterprise'
 export const hasDedicatedDrive=(id:VehicleId):id is WarpShip=>id==='asterion'||id==='enterprise'
-export const vacuumHull=(id:VehicleId):id is CarrierId|'lyra'|WarpShip=>isCarrier(id)||id==='lyra'||hasDedicatedDrive(id)
+export const vacuumHull=(id:VehicleId):id is CarrierId|'lyra'|'viper'|WarpShip=>isCarrier(id)||id==='lyra'||id==='viper'||hasDedicatedDrive(id)
 export const canLandVehicle=(vehicle:VehicleId,inAtmosphere=false)=>
  vehicle==='pl01'||vehicle==='starship'||isDuneVehicle(vehicle)||vehicle==='eagle'&&!inAtmosphere
-export type ExpeditionId=Exclude<VehicleId,'pl01'|'starship'|'lyra'|CarrierId|WarpShip|DuneVehicle>
+export type ExpeditionId=Exclude<VehicleId,'pl01'|'starship'|'lyra'|'viper'|CarrierId|WarpShip|DuneVehicle>
 export function isExpeditionCraft(id:VehicleId):id is ExpeditionId{
  return id!=='pl01'&&id!=='starship'&&!vacuumHull(id)&&!isDuneVehicle(id)
 }
@@ -22,6 +22,14 @@ export function isExpeditionCraft(id:VehicleId):id is ExpeditionId{
 // SI units. Inertia is per kg in the craft's right, up and longitudinal
 // axes. The two lever arms represent a pitch/yaw couple and a roll couple.
 export const vehicles={
+ // Single-seat orbital fighter. Each of the three main engines provides
+ // 92 kN, and the forward and aft jet banks provide independent RCS couples.
+ viper:{
+  name:'Viper Mark VIIb',length:9.98,beam:5.8,height:2.83,crew:1,engines:3,
+  dry:4300,propellant:2300,thrust:276000,isp:570,gearHeight:5,floatHeight:5,accelLimit:6.75*G0,
+  inertia:v(5.75,7.8,2.4),arm:3.45,rollArm:2.15,rcs:21000,rcsIsp:340,
+  slew:80*RAD,maxRate:108*RAD,angularAccel:3.3
+ },
  // Original, space-rated Imperial variants. The local drive and suspensors
  // share a fictional effective impulse budget. A full tank permits a
  // Heighliner arrival and ascent even on the cloud station of Ven.
@@ -147,7 +155,7 @@ export const vehicles={
   inertia:v(3680,5800,2440),arm:86,rollArm:60,rcs:84000,rcsIsp:560,
   slew:5.2*RAD,maxRate:7.8*RAD,angularAccel:.078
  },
- // Fictional carrier. Dry mass includes one fully provisioned PL-01.
+ // Fictional carrier. Dry mass includes a fueled PL-01 and Viper.
  galactica:{
   name:'Battlestar Galactica',length:1440,beam:540,dry:1600000000,propellant:3200000000,thrust:28800000000,isp:1120,
   gearHeight:780,floatHeight:780,accelLimit:1.5*G0,

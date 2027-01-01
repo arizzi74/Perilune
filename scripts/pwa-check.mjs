@@ -4,6 +4,7 @@
 // accepts PERILUNE_MOUNT=/any/folder/ when testing. OPTICS=ultra checks
 // the native WebGPU path in the second command. Append --odyssey to
 // also start at the lunar monolith and follow its reply without a network.
+// Append --sorties to launch the fighter and lander from a cold offline link.
 // Exercise the real production package on loopback. The server has no
 // credentials or backend. Two subsequent releases are simulated in memory.
 import assert from 'node:assert/strict'
@@ -263,6 +264,20 @@ try{
    if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty offline portrait '+image.src)
   }))
  })
+ if(process.argv.includes('--sorties')){
+  for(const [journey,indicator] of [['moonbase','#stop-ap'],['viper','#carrier-tools']]){
+   const link=base+'?journey='+journey+'&renderer='+renderer+'&quality=low'
+   const response=await p.goto(link,{waitUntil:'domcontentloaded'})
+   assert.equal(response.status(),200)
+   assert.ok(response.fromServiceWorker())
+   await p.waitForSelector('#boot',{state:'detached'})
+   await p.locator(indicator).waitFor()
+   await p.locator(canvas).waitFor({state:'visible',timeout:native?240000:30000})
+   assert.equal(await p.locator('#display-error').count(),0)
+   if(journey==='moonbase')assert.equal(await p.locator('#location-name').textContent(),'Selene · Pad 10B')
+   console.log('Offline flight passed',journey,renderer)
+  }
+ }
  if(process.argv.includes('--odyssey')){
   // Stay offline, with only the install package available. The monolith,
   // flight logic and Jovian materials must survive a cold chapter link.

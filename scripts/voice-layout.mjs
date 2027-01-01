@@ -6,7 +6,7 @@ const {browser,p,open,errors,shot}=await pilot({touch:true,width:320,height:568,
 const paid=[]
 await p.route(/api\.openai\.com|\/api\//,r=>{paid.push(r.request().method());return r.abort()})
 p.on('websocket',ws=>{if(!ws.url().includes('127.0.0.1:5178'))paid.push('socket')})
-p.on('request',req=>{if(req.url().includes('/space/api/'))paid.push(req.method())})
+p.on('request',req=>{if(/\/api\//.test(new URL(req.url()).pathname))paid.push(req.method())})
 try{
  if(local)await p.addInitScript(()=>{
   // Keep the live cockpit controls and clock. Skip the scene render.

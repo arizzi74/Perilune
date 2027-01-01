@@ -9,12 +9,14 @@ import {parseCourse} from './course-commands.mjs'
 const frontier=['miller','mann','edmunds']
 export const ids=flights.map(([id])=>id)
 const airNames=new Set(flights.filter(([,,kind])=>['air','giant','candidate'].includes(kind)).map(([id])=>id))
-const fleetActions=['hangar','deployLander','recoverLander','rendezvous']
+const viperActions=['launchViper','returnViper','recoverViper']
+export const specialFlightActions=[...viperActions,'landAtSelene']
+const fleetActions=['hangar','deployLander','recoverLander','rendezvous',...viperActions]
 const fleetModes=Object.keys(vehicleNames)
 const viewActions=['horizon','randomPoint','watchOrbit','stopOrbit']
 const massive=['quasar','gargantua']
 const holes=[...massive,'cygnus']
-export const operations=['answer','explore','select','orbit','transfer','return','land','entry','jump','launch','cancel','attitude','throttle','drive','rate','pause','resume','gear','shield','chute','camera','map','interstellar','flight','telemetry','entryData','atlas','clocks',...viewActions,...fleetActions]
+export const operations=['answer','explore','select','orbit','transfer','return','land','entry','jump','launch','cancel','attitude','throttle','drive','rate','pause','resume','gear','shield','chute','camera','map','interstellar','flight','telemetry','entryData','atlas','clocks','landAtSelene',...viewActions,...fleetActions]
 export const modes=['hold','free','retrograde','prograde','target','radial','nadir','normal','antinormal','chase','orbit','cockpit','weather','inside','outside','projection','sky','on','off',...fleetModes,...explorationModes]
 export function clean(value,n=350){return typeof value==='string'?value.trim().slice(0,n):''}
 export function validate(data){
@@ -30,6 +32,9 @@ export function validate(data){
  if(fleetActions.includes(action)){
   if(target!==null||data.amount!=null||data.inclination!=null||data.radiusRs!=null||mode!==null&&(action!=='hangar'||!fleetModes.includes(mode)))
    throw Error('Unexpected vehicle parameters')
+ }else if(action==='landAtSelene'){
+  if(target!==null&&target!=='moon'||mode!==null||data.amount!=null||data.inclination!=null||data.inclinationSource!=null||data.radiusRs!=null)
+   throw Error('Unexpected Selene approach parameters')
  }else if(action==='drive'){
   if(!driveVehicle(mode)||target!==null||!validDriveLevel(data.amount)||
     data.inclination!=null||data.inclinationSource!=null||data.radiusRs!=null)throw Error('Invalid drive selection')
@@ -77,6 +82,32 @@ export const namedBody=name=>callSigns.get(name)
 export const nearestHole=(primary,selected)=>frontier.includes(primary)?'gargantua':[primary,selected].find(id=>holes.includes(id))||'cygnus'
 export const courseIntent=(text,state={})=>parseCourse(text,state,namedBody,nearestHole)
 const hold=()=>validate({action:'answer',message:'No flight changes made. Give a direct flight order to start a maneuver.'})
+const viperName='(?:colonial )?viper(?: (?:mark |mk ?)?(?:vii|7|seven) ?b?)?'
+const carrierName='(?:carrier|(?:battle ?star )?galactica)'
+const seleneName='(?:selene(?: terminal)?(?: (?:pad )?10 ?b)?|(?:landing )?pad 10 ?b(?: at selene(?: terminal)?)?)'
+const viperLaunch=new RegExp(`^(?:launch|deploy|catapult|release) (?:my |the )?${viperName}(?: from (?:the )?${carrierName})?$`)
+const viperReturn=new RegExp(`^(?:return|guide|fly) (?:my |the )?${viperName}(?: back)? to (?:the )?${carrierName}$`)
+const viperRecover=new RegExp(`^(?:recover|dock|capture|bring aboard) (?:my |the )?${viperName}(?: (?:at|aboard|with) (?:the )?${carrierName})?$`)
+const returnCarrier=new RegExp(`^(?:return|fly back|head back) to (?:the )?${carrierName}$`)
+const boardCarrier=new RegExp(`^(?:board|(?:re)?dock(?: with| at)?) (?:the )?${carrierName}$`)
+const landSelene=new RegExp(`^(?:land|touch down) (?:at|on) (?:the )?${seleneName}(?: on (?:the )?moon)?$`)
+const jumpSelene=new RegExp(`^(?:dimensional )?jump to (?:the )?moon,? (?:then|and(?: then)?) (?:land|touch down) (?:at|on) (?:the )?${seleneName}$`)
+const jumpDirect=new RegExp(`^(?:dimensional )?jump to (?:the )?${seleneName},? (?:then|and(?: then)?) (?:land(?: there)?|touch down)$`)
+
+export function specialFlightIntent(text,state={}){
+ if(state.phase==='Tesseract')return
+ const q=clean(text,600).normalize('NFKC').toLowerCase().replace(/[-‑–—]/g,' ').replace(/\s+/g,' ')
+  .replace(/^(?:perilune|computer)[, ]+/,'').replace(/^please /,'').replace(/[.!]+$/,'').replace(/,? please$/,'')
+ if(viperLaunch.test(q))return validate({action:'launchViper',message:'Requesting Viper launch.'})
+ if(viperReturn.test(q)||state.vehicle==='viper'&&(returnCarrier.test(q)||/^(?:start|engage|enable) (?:the )?(?:viper )?recovery assist$/.test(q)))
+  return validate({action:'returnViper',message:'Requesting Viper recovery assist.'})
+ if(viperRecover.test(q)||state.vehicle==='viper'&&(boardCarrier.test(q)||q==='dock'||q==='redock'))
+  return validate({action:'recoverViper',message:'Requesting Viper capture.'})
+ if(jumpSelene.test(q)||jumpDirect.test(q))return validate({action:'landAtSelene',target:'moon',message:'Requesting a lunar jump and Selene approach.'})
+ if(landSelene.test(q))return state.primary&&state.primary!=='moon'?
+  validate({action:'answer',message:'From here, say “Jump to the Moon and land at Selene Terminal” to request both steps.'}):
+  validate({action:'landAtSelene',message:'Requesting a Selene approach.'})
+}
 const viewOrder=(action,target=null)=>validate({action,target,message:{
  horizon:'Opening the one-way crossing preview.',randomPoint:'Previewing a random jump point.',
  watchOrbit:'One orbit time-lapse requested.',stopOrbit:'End of orbit time-lapse requested.'
@@ -130,6 +161,9 @@ export function pilotIntent(data,text,primary=null,selected=null,inTesseract=fal
  const request=clean(text,600).toLowerCase().replace(/^(?:computer|perilune)[, ]+/,'').replace(/^please /,'').replace(/[, ]*please[.!]*$/,'').replace(/[.!]+$/,'').trim()
  const normalized=request.replace(/[-–‑—]/g,' ').replace(/\s+/g,' ')
  if(!data||!operations.includes(data.action))throw Error('Invalid command')
+ const special=specialFlightIntent(text,{primary,phase:inTesseract?'Tesseract':undefined,vehicle})
+ if(special)return special
+ if(specialFlightActions.includes(data.action))return hold()
  const explicit=!inTesseract&&courseIntent(text,{primary,target:selected})
  if(explicit)return explicit
  // Vehicle selection is a preview only. A flight is replaced only by
@@ -138,6 +172,7 @@ export function pilotIntent(data,text,primary=null,selected=null,inTesseract=fal
  if(!inTesseract&&primary==='moon'&&vehicle==='nuclear'&&/^(?:return|take (?:me|us) back|transfer|fly back) to (?:the )?earth(?: orbit)?(?: without (?:warp|jump))?$/.test(normalized))return validate({action:'return',target:'earth'})
  const requestView=!inTesseract&&explorationIntent(text,nearestHole(primary,selected))
  if(requestView)return validate(requestView)
+ if(data.action!=='answer'&&/\b(?:viper|selene|pad 10 ?b)\b/.test(normalized))return hold()
  // Literal Heighliner commands bypass the model. An incomplete route
  // must never become a planetary jump or an unrelated model action.
  if(data.action!=='answer'&&/\b(?:(?:heigh|high|hi) ?liners?|gate)\b/.test(normalized))return hold()

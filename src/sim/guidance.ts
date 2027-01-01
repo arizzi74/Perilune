@@ -1,3 +1,4 @@
+import type {SeleneApproach} from '../selene/approach'
 import type {Handover} from './handover'
 import type {Tender} from './tender'
 import type {WarpCruise} from './warp-pilot'
@@ -51,6 +52,7 @@ export class Guidance{
  cruise?:WarpCruise
  rendezvous?:GateApproach
  arrival?:ImperialArrival
+ selene?:SeleneApproach
  transfer?:LunarTransfer
  returning?:EarthReturn|OrbitalReturn
  tour?:JovianTransfer
@@ -76,6 +78,12 @@ export class Guidance{
  constructor(public mode:Mission,public target:Id,public altitude:number,public inc?:number){}
  enter(s:Craft,d:Instruments,e:Ephemeris){
   this.elapsed=0
+  if(this.selene){
+   this.selene.enter(s,d,e)
+   this.error=this.selene.error
+   this.phase(this.selene.stage,this.selene.rate,this.selene.status)
+   return
+  }
   const solar=solarDestination(s.primary,this.target)
   if(this.mode==='orbit'||this.mode==='launch')this.retro=RetroLaunch.plan(d,this.altitude,this.inc)
   if(this.mode==='warp'){this.complete='Jump complete';return}
@@ -159,6 +167,12 @@ export class Guidance{
  }
  direct(s:Craft,d:Instruments,e:Ephemeris,dt:number):Thrust{
   this.elapsed+=dt
+  if(this.selene){
+   const r=this.selene,order=r.direct(s,d,e,dt)
+   this.phase(r.stage,r.rate,r.status)
+   this.error=r.error
+   return order
+  }
   if(this.handover){
    const visit=this.handover
    if(s.primary!==this.target||s.onGround||d.alt<d.b.atmos||s.gearDown||s.shieldOpen||

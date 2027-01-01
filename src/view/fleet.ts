@@ -8,6 +8,8 @@ import {ExpeditionCraft,abandonedStage,rescueAdapter} from '../expedition/fleet/
 import {rescueAttitude,companionOffset,seats,rescuePort} from '../expedition/fleet/rescue'
 import {Craft} from '../sim/ship'
 import {flip,leftOnSurface,parkedAt} from '../expedition/fleet/sortie'
+import {Viper} from './viper'
+import {SeleneLander} from './selene-lander'
 import {Shuttle} from './shuttle'
 import {Starship} from './starship'
 import {Battlestar} from './battlestar'
@@ -21,6 +23,8 @@ import {StationModel} from '../expedition/fleet/stations'
 // the same models as the flight renderer, with a separate preview state.
 export class Fleet{
  readonly group=new T.Group()
+ private fighter?:Viper
+ private lunar?:SeleneLander
  private starship?:Starship
  private carrier?:Battlestar
  private flagship?:Aurora
@@ -37,7 +41,12 @@ export class Fleet{
  constructor(private shuttle:Shuttle){
   this.group.add(shuttle.group)
  }
- model(id:VehicleId){
+ model(id:VehicleId,lunar=false){
+  if(id==='pl01'&&lunar||id==='viper'){
+   const hull=id==='viper'?(this.fighter??=new Viper()):(this.lunar??=new SeleneLander())
+   if(hull.group.parent!==this.group)this.group.add(hull.group)
+   return hull
+  }
   if(id==='pl01')return this.shuttle
   if(isDuneVehicle(id)){
    let vessel=this.imperium.get(id)
@@ -63,7 +72,7 @@ export class Fleet{
   return ship
  }
  private place(f:Flight,first:boolean,target:boolean,filtering:number,coilTest=0,stand?:KiteStand){
-  const s=f.s,active=this.model(s.vehicle)
+  const s=f.s,active=this.model(s.vehicle,f.seleneLander)
   if(active instanceof Battlestar)active.filter(filtering)
   if(active instanceof Shuttle){active.group.position.setScalar(0);active.update(f,first,target)}
   else{
@@ -105,13 +114,14 @@ export class Fleet{
   // The carrier remains a physical object in its original orbit when
   // flying the lander. Keep all geometry relative to the pilot's ship.
   const parked=f.carrier
-  if(parked&&s.vehicle==='pl01'&&!f.jump&&regionOf(parked.primary)===regionOf(s.primary)){
+  if(parked&&(s.vehicle==='pl01'||s.vehicle==='viper')&&!f.jump&&regionOf(parked.primary)===regionOf(s.primary)){
    const offset=parked.primary===s.primary?parked.p.clone().sub(s.p):parked.absolute(f.e).sub(s.absolute(f.e))
    if(offset.lengthSq()>230000**2)return
    const model=this.model(parked.vehicle)
    if(!(model instanceof Aurora||model instanceof Battlestar))return
    if(model instanceof Battlestar)model.filter(filtering)
-   model.update({s:parked,clock:f.clock,jump:undefined})
+   if(model instanceof Battlestar&&s.vehicle==='viper')model.update(f)
+   else model.update({s:parked,clock:f.clock,jump:undefined})
    model.group.position.copy(offset)
    model.group.quaternion.copy(parked.q)
    model.group.visible=true

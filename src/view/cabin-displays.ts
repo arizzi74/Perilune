@@ -18,7 +18,7 @@ import type {P,Parts} from './model'
 // Keep the two panes legible on a narrower console in portrait orientation.
 const names:Record<VehicleId,string>={
  ornithopter:'KITE',lighter:'SPICE',ixian:'IX',
- pl01:'PL   01',starship:'SHIP',galactica:'CV   73',dragon:'DRAGON',soyuz:'TMA',shuttle:'OV',apollo:'CSM',
+ viper:'VIPER  VIIb',pl01:'PL   01',starship:'SHIP',galactica:'CV   73',dragon:'DRAGON',soyuz:'TMA',shuttle:'OV',apollo:'CSM',
  eagle:'LM',nuclear:'NTR',modular:'MRD',aurora:'AURORA',lyra:'LYRA',asterion:'ASTERION',enterprise:'1701-D'
 }
 function colors(id:VehicleId){

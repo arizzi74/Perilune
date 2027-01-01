@@ -3,7 +3,7 @@ import {imperialIntent} from '../shared/imperial-commands.mjs'
 import {driveIntent,driveOverview,driveStatus,driveVehicle} from '../shared/drive-commands.mjs'
 import {echoes} from '../sim/tesseract'
 import {isPort} from '../sim/heighliner'
-import {courseIntent,ids,namedBody,nearestHole,orbitExplanation,pilotIntent,validate} from '../shared/pilot.mjs'
+import {courseIntent,ids,namedBody,nearestHole,orbitExplanation,pilotIntent,specialFlightIntent,validate} from '../shared/pilot.mjs'
 import {B,Id,Key,isHole,isGiant,canLand,hasAir,limits} from '../sim/world'
 
 // The local computer returns proposals to the same executor as voice. It
@@ -26,6 +26,15 @@ function readout(q:string,s:State){
  const metric=(key:string,unit:string,d=2)=>typeof s[key]==='number'?fmt(s[key],d)+' '+unit:'unavailable'
  const fuel=typeof s.deltaVMS==='number'?'Remaining delta-v is '+fmt(s.deltaVMS/1000,3)+' km/s.':''
  const timing=typeof s.toHorizonS==='number'?(s.insideHorizon?'Horizon crossed '+fmt(-s.toHorizonS,4)+' s ago.':'Horizon in '+fmt(s.toHorizonS,4)+' s.'):''
+ if(/\b(?:selene|pad 10 ?b)\b/.test(q))return s.primary==='moon'?
+  'Selene Terminal uses pad 10B. In lunar orbit with the PL-01, say “Land at Selene Terminal”.':
+  'Selene Terminal uses pad 10B on the Moon. With the PL-01, say “Jump to the Moon and land at Selene Terminal” to request both steps.'
+ if(/\bviper\b/.test(q)||s.vehicle==='viper'&&/\b(?:return|recover|dock|carrier|galactica)\b/.test(q)){
+  if(s.canRecoverViper)return 'The Viper is aligned for the starboard capture. Say “Recover the Viper” to board Galactica.'
+  if(s.viperReturning)return 'Recovery assist is matching position, speed and attitude on reaction jets.'
+  if(s.vehicle==='viper')return 'Coast in clear starboard space near Galactica and say “Return to Galactica” for reaction-jet assist. Capture is a separate command.'
+  return 'The single-seat Viper Mark VIIb launches from Galactica’s starboard catapult. When aboard Galactica in a safe orbit, say “Launch the Viper”.'
+ }
  if(/\b(?:rendezvous|flight pod|dock|docking|deploy|lander|carrier|recover)\b/.test(q)){
   if(s.canDeploy)return 'The PL-01 is ready. Say “Deploy the lander” to leave '+String(s.vehicleName)+' in orbit.'
   if(s.canRecover)return 'The starboard pod is '+metric('podDistanceM','m')+' away. Say “Board the carrier” for recovery.'
@@ -35,7 +44,7 @@ function readout(q:string,s:State){
  if(/\b(?:ship|spacecraft|vehicle|fleet|starship|galactica|aurora|lyra|hangar)\b/.test(q)&&!/\b(?:speed|position|fuel|status|pressure|altitude|orbit|gravity|tide|tides)\b/.test(q)){
   if(/\b(?:choose|change|fleet|hangar|available|other|vehicles|ships)\b/.test(q))return 'Open the vehicle hangar to compare the fleet and choose an orbit for a new flight.'
   if(s.vehicle==='starship')return 'You are flying SpaceX Starship, a 52 m upper stage. It has six engines, belly tiles and a simulated powered landing system.'
-  if(s.vehicle==='galactica')return 'You are flying Battlestar Galactica, a fictional 1,440 m orbital carrier with one PL-01 lander.'
+  if(s.vehicle==='galactica')return 'You are flying Battlestar Galactica, a fictional 1,440 m orbital carrier with a PL-01 lander and a Viper Mark VIIb.'
   if(driveVehicle(s.vehicle))return driveOverview(s.vehicle,s.fieldLevel)
   if(s.vehicle&&s.vehicle!=='pl01')return 'You are flying '+String(s.vehicleName||s.vehicle)+'. Open the hangar to inspect its propulsion and flight limits.'
   return 'You are flying the PL-01, a 20 m orbital lander with a heat shield and parachutes.'+(s.carrierPrimary?' '+String(s.carrierName||'The carrier')+' is in orbit.':'')
@@ -137,6 +146,8 @@ export function localPilot(text:string,s:State):Command{
  const q=text.normalize('NFKC').replace(/\b[Kk]epler[-‑ ]16 B\b/g,'Kepler 16 red dwarf').toLowerCase().trim().replace(/\s+/g,' ')
   .replace(/^(?:perilune|computer)[, ]+/,'').replace(/^please /,'').replace(/[.!]+$/,'').replace(/,? please$/,'')
   .replace(/(\d),(?=\d{3}\b)/g,'$1')
+ const special=specialFlightIntent(text,s)
+ if(special)return special
  const course=courseIntent(text,s)
  if(course)return course
  const imperial=s.phase!=='Tesseract'&&imperialIntent(text,s.primary,s.target,s)

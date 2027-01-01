@@ -31,7 +31,7 @@ export async function portrait(view:View,id:VehicleId){
  f.s.q.identity()
  mount.add(view.fleet.group)
  view.fleet.show(f,false,false,4)
- mount.rotation.y=id==='ornithopter'?2.61:id==='lighter'?2.26:id==='ixian'?2.33:id==='pl01'?1.:1.13
+ mount.rotation.y=id==='viper'?2.23:id==='ornithopter'?2.61:id==='lighter'?2.26:id==='ixian'?2.33:id==='pl01'?1.:1.13
  mount.scale.setScalar(20/Math.max(f.s.spec.length,f.s.spec.beam))
  const pitch=id==='ornithopter'?.749:id==='lighter'?.373:id==='ixian'?.622:id==='starship'?.42:.56
  camera.position.set(0,39*Math.sin(pitch),39*Math.cos(pitch))

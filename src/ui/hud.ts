@@ -3,6 +3,7 @@ import {deepName,deepView,isContact,direction,lyLabel} from '../expedition/deep/
 import {entryGuide} from '../expedition/deep/encounter'
 import {breakUp} from '../expedition/gravity/tide'
 import {polarTarget,poles,footprintIds} from '../expedition/optics/polar'
+import {onPad} from '../selene/approach'
 import {canLandVehicle,isCarrier,carrierName,hasDedicatedDrive,vehicles} from '../sim/vehicles'
 import {greatDistance} from './icons'
 import {Flight} from '../sim/flight'
@@ -281,23 +282,26 @@ export class Hud{
   const heat=document.getElementById('coil-heat')
   if(heat)text('coil-heat',fmt(100*s.driveHeat,0)+'%')
   const mothership=isCarrier(s.vehicle),pod=this.dockingMode?approach(f):undefined
+  const countdown=f.viperLaunchCountdown,ready=s.vehicle==='viper'&&f.canRecoverViper
   $('#carrier-tools').hidden=!!s.deep||!(mothership||f.carrier||dedicated)||this.map||rig.weather||f.ap||this.showData||!!s.destroyed||!!f.falling||!!f.jump||s.onGround||d.alt<d.b.atmos
   const collision=f.carrier&&!$('#carrier-tools').hidden?impactTime(f):undefined
   if(!$('#carrier-tools').hidden){
    const label=dedicated?(selected&&fieldLock(s)?'Field locked · Drives':propulsion+(selected?' · '+driveMarks[selected]:' · Drives')):
+    countdown!==undefined?(countdown>0?'Launch · T−'+countdown.toFixed(1)+' s':'Catapult · '+fmt(f.carrierSpeed,0)+' m/s'):
+    ready?'Ready to recover':f.viperReturning?'Recovering · '+dist(f.viperRecoveryDistance):
     collision!==undefined?'Hull risk · '+fmt(collision,1)+' s':pod?podStatus(pod):
     mothership?'Flight pod':Number.isFinite(f.carrierPortDistance)?'Pod · '+dist(f.carrierPortDistance):carrierName(f.carrier!.vehicle)
    text('carrier-label',label)
   }
   $('#carrier-tools').classList.toggle('field-active',!!s.fieldSpeed)
-  $('#carrier-tools').classList.toggle('can-board',!!pod?.ready&&collision===undefined)
+  $('#carrier-tools').classList.toggle('can-board',(ready||!!pod?.ready)&&collision===undefined)
   $('#carrier-tools').classList.toggle('hull-warning',collision!==undefined)
   $('#clock-link').hidden=!isFrontier(d.id)||this.map||rig.weather||f.ap||this.showData||!!s.destroyed||f.paused||s.onGround||d.alt<d.b.atmos
   if(!this.map&&!this.clean&&!f.falling){
    if(pod)drawApproach(this.ball.ctx,pod)
    else this.ball.draw(f)
   }
-  text('location-name',f.jump?'Jump in progress':s.deep?deepName(s.deep.id):f.interstellar?'Interstellar space':d.id==='sun'?'Solar orbit':f.port?.lift?f.port.lift.bottom?'Ix · Vernii':'Ix · Lift':s.onGround?d.b.name+' surface':f.port?d.b.name+' approach':d.b.atmos>0&&d.alt<d.b.atmos?d.b.name+' entry':d.b.name+' orbit')
+  text('location-name',f.jump?'Jump in progress':s.deep?deepName(s.deep.id):f.interstellar?'Interstellar space':d.id==='sun'?'Solar orbit':f.guidance?.selene?'Selene · Pad 10B':f.seleneLander&&onPad(s,f.e)?'Selene Terminal':f.port?.lift?f.port.lift.bottom?'Ix · Vernii':'Ix · Lift':s.onGround?d.b.name+' surface':f.port?d.b.name+' approach':d.b.atmos>0&&d.alt<d.b.atmos?d.b.name+' entry':d.b.name+' orbit')
   text('elapsed',elapsed(f.elapsed))
   const rate=f.paused?f.lap?.rate??f.rate:f.actualRate
   text('rate',f.jump?'Jump':f.falling?pace(f.playback):rateLabel(rate,innerWidth))
@@ -379,6 +383,8 @@ export class Hud{
   const range=localGate||f.guidance?.cruise||f.interstellar?dist(f.distance):f.target===d.id?'Local':fictionalLink(f.target,d.id)?'System jump':dist(f.distance)
   text('sight-dist',range);text('distance',range)
   if(this.practice&&(!f.paused||f.startCount!==this.practice.serial||!f.ap))this.practice=undefined
+  const final=f.guidance?.selene
+  const compactLanding=final?.onFinal&&final.remaining<=9.3&&rig.mode==='chase'&&innerWidth<=760&&innerWidth<innerHeight&&!f.paused
   const show=$('#flight-program')
   show.hidden=!f.ap&&!f.paused&&!s.onGround&&!s.destroyed
   if(!show.hidden){
@@ -386,7 +392,7 @@ export class Hud{
    const warpText=warp?.engaged?(warp.range<30000?'Matching orbit':'Warp · '+dist(warp.range))+' · '+fmt(s.driveHeat*100,0)+'% heat':warp?.status
    const onMiller=s.onGround&&d.id==='miller'&&!g&&!s.destroyed&&!f.paused
    const wave=onMiller?elapsed(Math.ceil(secondsToCrest(d.n,d.base,f.e.axes('miller'),f.time))).slice(3):''
-   text('program-info',this.practice?'Flight school · Paused':onMiller?'Miller · Splashdown':f.paused?'Time stopped':s.onGround&&!g?(d.water?'Splashdown':'Touchdown'):j?.deep?'Warp '+(j.factor??5)+' · '+deepName(j.deep.id):s.deep?.approach?'Autopilot · Choir':visit?'Transfer · '+vehicles[visit.to].name:passage?'Heighliner · '+B[passage.to].name:g?.tender?'Orbital service · '+d.b.name:g?'Autopilot · '+(j?.openSpace&&j.frame==='sun'?'Open space':B[f.pending?.target||g.target].name+(g.rendezvous&&!f.pending?' Heighliner':'')):'Flight')
+   text('program-info',compactLanding?'Autopilot · '+(d.vr<0?'↓ ':'↑ ')+fmt(Math.abs(d.vr),1)+' m/s':this.practice?'Flight school · Paused':onMiller?'Miller · Splashdown':f.paused?'Time stopped':s.onGround&&!g?(d.water?'Splashdown':'Touchdown'):j?.deep?'Warp '+(j.factor??5)+' · '+deepName(j.deep.id):s.deep?.approach?'Autopilot · Choir':visit?'Transfer · '+vehicles[visit.to].name:passage?'Heighliner · '+B[passage.to].name:g?.tender?'Orbital service · '+d.b.name:g?'Autopilot · '+(j?.openSpace&&j.frame==='sun'?'Open space':B[f.pending?.target||g.target].name+(g.rendezvous&&!f.pending?' Heighliner':'')):'Flight')
    text('program-stage',this.practice?this.practice.title:onMiller?'Next crest in '+wave:s.destroyed|| (f.paused?'Simulation paused':s.onGround&&!g?(f.result||'Landed on '+d.b.name):j?j.stage:visit?visit.phase+' · '+fmt(visit.range,0)+' m':warpText?warpText:passage?passage.stage+' · '+fmt(passage.speed,0)+' m/s':g?.rendezvous?.leg==='close'?g.label+' · '+dist(Math.max(0,g.rendezvous.range-12000))+' · '+fmt(g.rendezvous.speed,1)+' m/s':s.deep?.approach?(s.burn>.01?'Accelerating through the gate':'Coasting through the gate'):g?.label||''))
    $('#ice-look').hidden=d.id!=='mann'||!s.onGround||!!g||!!s.destroyed
    $('#entry-record').hidden=!f.record.count||!s.onGround&&!!f.ap
@@ -401,9 +407,20 @@ export class Hud{
   const warp=$<HTMLButtonElement>('[data-action="warp"]')
   warp.disabled=!!f.jump||s.onGround&&(d.id==='earth'||f.target===d.id)||s.destroyed!==''
   if(this.showData)$('#data-expanded').innerHTML=telemetry(f)
-  const landing=!s.onGround&&solid(d.id)&&(d.height<12000||s.gearDown||f.guidance?.mode==='land'&&!d.b.atmos&&!f.jump)
+  // A deployed Viper skid is a capture aid. In formation report speed
+  // relative to the cradle rather than speed over the planet below.
   const panel=$('#approach')
-  panel.hidden=this.showData||!((air||landing)&&!f.jump&&!s.onGround&&!s.destroyed)
+  const recovery=s.vehicle==='viper'&&(s.gearDown||f.viperReturning)?pod??approach(f):undefined
+  if(recovery){
+   panel.hidden=this.showData
+   panel.classList.remove('under-chute')
+   panel.innerHTML='<div class="eyebrow">Recovery radar</div>'+
+    extra('Pod range',dist(recovery.range))+extra('Rel. speed',fmt(recovery.speed,recovery.speed<10?2:1)+' m/s')+
+    extra('Skids',s.gear>.99?'Down':s.gearDown?'Extending':'Up')
+   return
+  }
+  const landing=!s.onGround&&solid(d.id)&&(d.height<12000||s.gearDown&&s.vehicle!=='viper'||f.guidance?.mode==='land'&&!d.b.atmos&&!f.jump)
+  panel.hidden=!!compactLanding||this.showData||!((air||landing)&&!f.jump&&!s.onGround&&!s.destroyed)
   if(!panel.hidden){
    panel.classList.toggle('under-chute',s.chuteStage>0)
    const flux=s.heat>1e6?fmt(s.heat/1e6,2)+' MW/m²':fmt(s.heat/1000,1)+' kW/m²'

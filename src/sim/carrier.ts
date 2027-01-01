@@ -10,7 +10,7 @@ import {Jump,JUNCTION} from './warp'
 export const podOffset=385
 const auroraPort=v(146,-8,-39)
 const berthOffset=(c:Craft)=>c.vehicle==='aurora'?auroraPort.length():podOffset
-export function carrierAltitude(id:Id,vehicle:CarrierId|'lyra'|WarpShip='galactica'){
+export function carrierAltitude(id:Id,vehicle:CarrierId|'lyra'|'viper'|WarpShip='galactica'){
  // Include a bound on relief for the smaller irregular asteroids.
  const b=B[id],spec=vehicles[vehicle],hull=spec.gearHeight
  const tide=isCompact(id)?Math.ceil(Math.cbrt(2*b.mu*spec.length/(9*G0))-b.r):0
@@ -37,8 +37,8 @@ export function portPosition(c:Craft){
  if(c.vehicle==='aurora')return auroraPort.clone().applyQuaternion(c.q).add(c.p)
  return c.p.clone().addScaledVector(right(c.q),podOffset)
 }
-export function unsafeDeployment(c:Craft,d:Instruments){
- if(isCompact(d.id)||luminous(d.id))return 'Move into a planetary orbit to deploy the lander.'
+export function unsafeDeployment(c:Craft,d:Instruments,craft='lander'){
+ if(isCompact(d.id)||luminous(d.id))return 'Move into a planetary orbit to deploy the '+craft+'.'
  const offset=berthOffset(c)
  if(d.height<5000||d.alt<d.b.atmos+5000||d.r+offset>d.b.soi)
   return 'Move to a higher orbit with at least 5 km of clearance.'
@@ -48,7 +48,7 @@ export function unsafeDeployment(c:Craft,d:Instruments){
  return ''
 }
 export function undock(c:Craft,lander:Craft){
- c.payloadDelta=-(vehicles.pl01.dry+vehicles.pl01.propellant)
+ c.payloadDelta-=lander.mass
  c.control='hold'
  c.burn=0
  c.omega.setScalar(0)
@@ -120,11 +120,11 @@ function predictCarrier(carrier:Craft,ephemeris:Ephemeris,seconds:number){
 }
 // Only the two coast arcs are physical. A map jump may pass from one
 // side of Galactica to the other, but cannot emerge inside the hull.
-export function unsafeCarrierArrival(carrier:Craft,e:Ephemeris,jump:Jump){
+export function unsafeCarrierArrival(carrier:Craft,e:Ephemeris,jump:Jump,vehicle:VehicleId='pl01'){
  if(carrier.primary!==jump.frame)return false
  const predicted=predictCarrier(carrier,e,JUNCTION)
  if(!predicted)return false
- const lander=new Craft(),{p,u,q}=jump.arrival
+ const lander=new Craft(vehicle),{p,u,q}=jump.arrival
  lander.place(jump.frame,p,u,q)
  return collisionIn(predicted.c,lander,jump.duration-JUNCTION)!==undefined
 }

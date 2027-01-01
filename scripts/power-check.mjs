@@ -19,7 +19,7 @@ const reports=async q=>{
 const api=[]
 try{
  p.setDefaultTimeout(115000)
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url())})
  const open=async query=>{
   await p.goto(base+'?expedition=crew&survival=1'+query,{waitUntil:'domcontentloaded'})
   await p.locator('#boot').waitFor({state:'detached'})

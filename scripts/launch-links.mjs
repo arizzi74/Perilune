@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict'
 import {pilot} from './browser.mjs'
 const touch=!!process.env.MOBILE
-const {browser,p,errors,action}=await pilot({width:touch?375:940,height:touch?812:592,touch,quality:'low'})
+const {browser,p,errors,action,base}=await pilot({width:touch?375:940,height:touch?812:592,touch,quality:'low'})
 p.setDefaultTimeout(180000)
 const media=[]
 p.on('request',r=>{if(/\.(mp4|pdf)(?:\?|$)/i.test(r.url()))media.push(r.url())})
 try{
  for(const [id,body,alt] of [['gargantua','Gargantua','73.04'],['miller','Miller','285.0'],['mann','Mann','260.0'],['edmunds','Edmunds','300.0'],['unknown','Earth','420.0']]){
-  const r=await p.goto('https://iaiabox.modo2.org/space?start='+id,{waitUntil:'domcontentloaded'})
+  const r=await p.goto(new URL('?start='+id,base).href,{waitUntil:'domcontentloaded'})
   assert.equal(r.status(),200)
   await p.waitForSelector('#boot',{state:'detached'})
   await p.waitForFunction(()=>document.querySelector('#elapsed')?.textContent!=='00:00:00')
@@ -25,7 +25,7 @@ try{
    await action('close')
    await action('settings')
    const link=p.locator('#panel a[href$="gargantua.mp4"]')
-   assert.equal(await link.getAttribute('href'),'/space/gargantua.mp4')
+   assert.equal(new URL(await link.getAttribute('href'),base).href,new URL('gargantua.mp4',base).href)
    assert.match(await link.innerText(),/26 seconds/)
    await action('close')
   }

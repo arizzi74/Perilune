@@ -15,6 +15,8 @@ type DriveVoice={
 }
 type PannedBand=Band&{pan:StereoPannerNode}
 type LinerVoice={proximity:PannedBand,thrum:PannedBand,seam:PannedBand}
+type HardwareFrame={flight:Flight,ship:Flight['s'],carrier:Flight['carrier'],start:number,time:number,audible:boolean,
+ countdown?:number,progress?:number,recovering:boolean,gearDown:boolean,gear:number,ground:boolean}
 // Mechanical sound is heard through the hull. No external sound in a vacuum.
 export class Sound{
  enabled=false
@@ -50,6 +52,7 @@ export class Sound{
  private previousLinerArrival?:string
  private previousShip?:Flight['s']
  private previousCarrier?:Flight['s']
+ private hardware?:{bus:GainNode,rail:Band,prior?:HardwareFrame}
  radio?:GainNode
  playing=new Set<AudioBufferSourceNode>()
  until=0
@@ -91,6 +94,9 @@ export class Sound{
    this.thunder=gen(95,5.1,this.effects?.weather)
    this.fold=gen(420,3.8)
    this.junction=gen(85,7.3).gain
+   const bus=ctx.createGain()
+   bus.connect(this.master)
+   this.hardware={bus,rail:gen(138,1.32,bus)}
   }
   if(this.ctx.state!=='running')await this.ctx.resume()
   return this.ctx
@@ -182,43 +188,49 @@ export class Sound{
    this.imperial.update(vehicle,power,this.spatial,f,field,rotation,surface)
   }else this.imperial?.fade()
   const amount=hasDedicatedDrive(vehicle)||dune?0:demand
-  const carrier=vehicle==='galactica',rocket=vehicle==='starship',fusion=vehicle==='aurora',plasma=vehicle==='lyra'
-  const cutoff=carrier ? 54+48*amount : fusion ? 78+81*amount : plasma ? 94+58*amount : rocket ? 112+125*amount : 125+180*amount
+  const carrier=vehicle==='galactica',rocket=vehicle==='starship',fusion=vehicle==='aurora',plasma=vehicle==='lyra',viper=vehicle==='viper'
+  const cutoff=carrier ? 54+48*amount : fusion ? 78+81*amount : plasma ? 94+58*amount : rocket ? 112+125*amount : viper ? 172+171*amount : 125+180*amount
   this.rumble.frequency.setTargetAtTime(cutoff,t,.07)
   // Let the active release envelope finish, including the shorter one when
   // returning directly from a full-power hangar preview to a coasting ship.
   if(!amount&&!this.burning)return
   this.burning=amount>0
-  this.engine.gain.setTargetAtTime(amount*(carrier ? 1.19 : fusion ? 1.02 : rocket ? .91 : .81),t,carrier||fusion ? .24 : .097)
+  this.engine.gain.setTargetAtTime(amount*(carrier ? 1.19 : fusion ? 1.02 : rocket ? .91 : viper ? .65 : .81),t,carrier||fusion ? .24 : viper ? .065 : .097)
   if(!this.machinery&&this.enabled&&vehicle!=='pl01'&&amount>0)
    this.machinery=this.machineNoise(ctx,this.noise,this.master)
   if(!this.machinery)return
   const {hull,pump,flutter}=this.machinery
   if(vehicle!=='pl01'){
-   flutter.frequency.setTargetAtTime(carrier?3.7:fusion?8.2:plasma?12.3:23,t,.09)
+   flutter.frequency.setTargetAtTime(carrier?3.7:fusion?8.2:plasma?12.3:viper?32:23,t,.09)
    hull.filter.frequency.setTargetAtTime(carrier?115+66*amount:fusion?125+95*amount:132+164*amount,t,.12)
    pump.filter.frequency.setTargetAtTime(carrier?278+117*amount:fusion?370+300*amount:plasma?650+545*amount:490+885*amount,t,carrier||fusion ? .32 : .08)
   }
   hull.gain.gain.setTargetAtTime(amount*(carrier ? .42 : rocket ? .32 : vehicle==='pl01'?0:.18),t,carrier ? .19 : .075)
   pump.gain.gain.setTargetAtTime(amount*(carrier ? .22 : rocket ? .19 : vehicle==='pl01'?0:.12),t,carrier ? .28 : .12)
  }
+ private mechanicalHit(ctx:AudioContext,out:GainNode,delay:number,hz:number,q:number,level:number,duration:number,attack=.009,fallTo=0){
+  const t=ctx.currentTime+delay,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+  source.buffer=this.noise!
+  filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q
+  if(fallTo){
+   filter.frequency.setValueAtTime(hz,t)
+   filter.frequency.exponentialRampToValueAtTime(fallTo,t+duration*.55)
+  }
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.linearRampToValueAtTime(level,t+attack)
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+  gain.gain.linearRampToValueAtTime(0,t+duration+.01)
+  source.connect(filter).connect(gain).connect(out)
+  source.start(t,delay*6);source.stop(t+duration+.015)
+  source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()}
+ }
  // Short, damped impacts from the flight pod. On release the latch opens
  // before the pneumatic bleed. On docking the collar seats before locking.
  private latch(ctx:AudioContext,recovery:boolean){
   const {master,noise}=this
   if(!this.enabled||!master||!noise)return
-  const now=ctx.currentTime
-  const hit=(delay:number,hz:number,q:number,level:number,duration:number,attack=.004)=>{
-   const t=now+delay,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
-   source.buffer=noise
-   filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q
-   gain.gain.setValueAtTime(0,t)
-   gain.gain.linearRampToValueAtTime(level,t+attack)
-   gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
-   gain.gain.linearRampToValueAtTime(0,t+duration+.01)
-   source.connect(filter).connect(gain).connect(master)
-   source.start(t,delay*6);source.stop(t+duration+.015)
-  }
+  const hit=(delay:number,hz:number,q:number,level:number,duration:number,attack=.004)=>
+   this.mechanicalHit(ctx,master,delay,hz,q,level,duration,attack)
   if(recovery){
    hit(0,108,1.4,2,.56)
    hit(.014,377,1.5,.76,.23)
@@ -228,6 +240,52 @@ export class Sound{
    hit(0,738,1.2,.92,.16)
    hit(.048,165,1.4,1.36,.4)
    hit(.067,1630,.75,.19,.53,.026)
+  }
+ }
+ private flightHardware(f:Flight,ctx:AudioContext,still:boolean){
+  const hardware=this.hardware
+  if(!hardware)return
+  const {s,carrier}=f,{bus,rail,prior}=hardware,t=ctx.currentTime
+  const audible=this.enabled&&!still&&!f.jump&&!f.tesseract
+  const progress=f.viperLaunchProgress,countdown=f.viperLaunchCountdown
+  const recovering=f.viperReturning,selene=f.seleneLander&&s.vehicle==='pl01'&&s.primary==='moon'
+  const phase=progress===undefined?0:Math.sqrt(progress)
+  const running=audible&&progress!==undefined&&countdown===0
+  rail.filter.frequency.setTargetAtTime(138+146*phase,t,.077)
+  rail.gain.gain.setTargetAtTime(running?(.18+.11*phase)*clamp(s.load/3.35):0,t,running?.065:.042)
+  bus.gain.setTargetAtTime(audible?1:0,t,.022)
+  hardware.prior={flight:f,ship:s,carrier,start:f.startCount,time:f.time,audible,progress,countdown,recovering,
+   gearDown:s.gearDown,gear:s.gear,ground:s.onGround}
+  if(!audible||!prior?.audible||prior.flight!==f||prior.start!==f.startCount||prior.time>f.time)return
+  const hit=(delay:number,hz:number,level:number,duration:number,fallTo=0)=>
+   this.mechanicalHit(ctx,bus,delay,hz,1.25,level,duration,.009,fallTo)
+  if(s.vehicle==='viper'&&carrier===prior.ship&&countdown!==undefined){
+   hit(0,395,.38,.16,220)
+   hit(.032,119,.44,.28,81)
+  }else if(s.vehicle==='galactica'&&prior.ship.vehicle==='viper'&&s===prior.carrier&&!carrier){
+   hit(0,98,.37,.31,65)
+   hit(.085,375,.29,.19,173)
+  }else if(prior.ship===s){
+   if(countdown!==undefined&&(prior.countdown??0)>1&&countdown<=1)hit(0,504,.24,.14,241)
+   if(running&&(prior.countdown??0)>0)hit(0,178,.37,.24,98)
+   if(prior.progress!==undefined&&progress===undefined&&carrier===prior.carrier&&carrier){
+    hit(0,562,.29,.16,330)
+    hit(.019,130,.42,.29,72)
+   }
+   if(recovering&&!prior.recovering){
+    hit(0,420,.27,.15,296)
+    hit(.039,190,.33,.32,108)
+   }
+   if(selene){
+    if(s.onGround&&!prior.ground&&f.lastContact>0){
+     const load=.36+.23*clamp(f.lastContact/5.5)
+     hit(0,115,load,.37,61)
+     hit(.047,320,.29,.24,125)
+    }else if(s.gearDown&&!prior.gearDown){
+     hit(0,500,.27,.19,360)
+     hit(.06,265,.37,.59,160)
+    }else if(s.gearDown&&prior.gear<.99&&s.gear>=.99)hit(0,240,.29,.24,124)
+   }
   }
  }
  tick(state=false){
@@ -244,6 +302,11 @@ export class Sound{
   this.air?.gain.setTargetAtTime(0,t,.035)
   this.fold?.gain.gain.setTargetAtTime(0,t,.035)
   this.junction?.gain.setTargetAtTime(0,t,.035)
+  if(this.hardware){
+   this.hardware.prior=undefined
+   this.hardware.rail.gain.gain.setTargetAtTime(0,t,.035)
+   this.hardware.bus.gain.setTargetAtTime(0,t,.035)
+  }
   if(this.liner)for(const band of Object.values(this.liner)){
    band.gain.gain.cancelScheduledValues(t)
    band.gain.gain.setTargetAtTime(0,t,.035)
@@ -283,13 +346,14 @@ export class Sound{
   this.previousLinerArrival=f.liners.arrived
   // Follow the same carrier across a handover. Resetting the scenario or
   // attempting an unsafe docking must not trigger the catches.
-  const release=!!f.carrier&&f.carrier===this.previousShip
-  const recovery=f.s===this.previousCarrier&&!f.carrier
+  const release=f.s.vehicle==='pl01'&&!!f.carrier&&f.carrier===this.previousShip
+  const recovery=this.previousShip?.vehicle==='pl01'&&f.s===this.previousCarrier&&!f.carrier
   this.previousShip=f.s;this.previousCarrier=f.carrier
   if(!ctx||ctx.state!=='running'||!this.master||!this.engine||!this.air||!this.rumble||!this.fold||!this.junction)return
   const t=ctx.currentTime
   const still=f.paused||!!f.s.destroyed
   if(release||recovery)this.latch(ctx,recovery)
+  this.flightHardware(f,ctx,still)
   if(this.enabled&&f.odyssey){
    this.odyssey??=new OdysseyAudio(ctx,this.master)
    this.odyssey.update(f,this.spatial)

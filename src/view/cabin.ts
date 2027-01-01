@@ -5,6 +5,7 @@ import {v,V,seeded} from '../sim/math'
 import {CrewDeck} from './cabin-deck'
 import {CockpitDisplays} from './cabin-displays'
 import {MissionCabin} from './cabin-mission'
+import {ViperCockpit} from './viper-cockpit'
 import {AuroraBridge} from './aurora-bridge'
 import {LyraBridge} from './lyra-bridge'
 import {AsterionBridge} from './asterion-bridge'
@@ -19,12 +20,13 @@ export class Cabin{
  private upper?:CrewDeck
  private command?:CrewDeck
  private mission?:MissionCabin
+ private fighter?:ViperCockpit
  private flagship?:AuroraBridge
  private choirVessel?:LyraBridge
  private warpVessel?:AsterionBridge
  private galaxyBridge?:EnterpriseBridge
  private bridges=new Map<DuneVehicle,ImperialBridge>()
- private current?:LanderCabin|CrewDeck|MissionCabin|AuroraBridge|LyraBridge|AsterionBridge|EnterpriseBridge|ImperialBridge
+ private current?:ViperCockpit|LanderCabin|CrewDeck|MissionCabin|AuroraBridge|LyraBridge|AsterionBridge|EnterpriseBridge|ImperialBridge
  private imperial(id:DuneVehicle){
   let bridge=this.bridges.get(id)
   if(!bridge){
@@ -41,6 +43,7 @@ export class Cabin{
   }
   const deck=isExpeditionCraft(id)?(this.mission??=new MissionCabin(id,this.instruments)):
    isDuneVehicle(id)?this.imperial(id):
+   id==='viper'?(this.fighter??=new ViperCockpit(this.instruments)):
    id==='aurora'?(this.flagship??=new AuroraBridge(this.instruments)):
    id==='lyra'?(this.choirVessel??=new LyraBridge(this.instruments)):
    id==='asterion'?(this.warpVessel??=new AsterionBridge(this.instruments)):

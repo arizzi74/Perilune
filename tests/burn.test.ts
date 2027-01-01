@@ -109,7 +109,7 @@ test('Escaping a moon under acceleration limits has an exact cutoff, even at 50,
  assert.equal(burnDelayLimit(f),86400)
  assert.ok(!f.jump&&f.d.id==='moon')
 })
-test('All ten vehicles can turn from prograde to a tiny retrograde pulse without steering deadlock',()=>{
+test('Every vehicle can turn from prograde to a tiny retrograde pulse without steering deadlock',()=>{
  for(const id of Object.keys(vehicles) as VehicleId[]){
   const f=new Flight('earth',id)
   arm(f,order(-.01))

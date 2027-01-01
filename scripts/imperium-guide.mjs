@@ -27,7 +27,7 @@ const {districts}=await import('../src/imperium/districts.ts')
 const temp='checks/imperium-guide'
 const proof=process.argv.includes('--proof')
 const out=proof?temp+'/proof.pdf':'public/imperium-guide.pdf'
-const home='https://iaiabox.modo2.org/space/'
+const home='https://arizzi74.github.io/perilune/play/'
 const world=id=>{assert.ok(imperiumById.has(id),id);return imperiumById.get(id)}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=(n,d=2)=>String(n).padStart(d,'0')

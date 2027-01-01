@@ -7,6 +7,7 @@ export async function testPeer(page){
  const key=['sk','test',randomUUID()].join('-'),phrase='synthetic local words '+randomUUID()
  const api={key,phrase,requests:[],leaks:[],blocked:[],model:()=>({action:'answer',message:'Telemetry received.'})}
  const origin='https://api.openai.com'
+ const production=new URL('https://arizzi74.github.io/perilune/play/')
  await page.context().route('**/*',async r=>{
   const req=r.request(),url=new URL(req.url()),headers=await req.allHeaders()
   if([req.url(),req.postData()||'',...Object.entries(headers).filter(([k])=>k!=='authorization').map(([,v])=>v)]
@@ -15,7 +16,9 @@ export async function testPeer(page){
    return r.abort()
   }
   if(url.origin!==origin){
-   if(!/^(localhost|127\.0\.0\.1|iaiabox\.modo2\.org|\[::1\])$/.test(url.hostname)||url.pathname.includes('/api/')){
+   const loopback=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)
+   const published=url.origin===production.origin&&url.pathname.startsWith(production.pathname)
+   if(!(loopback||published)||url.pathname.includes('/api/')){
     api.blocked.push(url.pathname)
     return r.abort()
    }

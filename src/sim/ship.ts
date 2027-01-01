@@ -40,7 +40,7 @@ export class Craft{
  q=new Q()
  omega=v()
  prop:number
- // The carrier loses the mass of its lander until recovery.
+ // The carrier loses the mass of a detached craft until recovery.
  payloadDelta=0
  offloaded=0
  constructor(public vehicle:VehicleId='pl01'){
@@ -127,9 +127,12 @@ export class Craft{
  }
  // Body axes torques in manual mode. Servo slews are rate-limited.
  orient(dt:number,axes:V,lock?:Q,jetDemand?:V){
-  const {inertia,arm,rollArm,angularAccel,maxRate,slew,rcsIsp}=this.spec
+  const {inertia,arm,rollArm,angularAccel,maxRate,slew,rcsIsp,rcs}=this.spec
+  const viper=this.vehicle==='viper'
   jetDemand?.setScalar(0)
-  if(lock&&!(this.services?.enabled&&(this.services.health[3]<.25||this.services.battery<=0))){
+  if(dt<=0)return
+  if(this.services?.enabled&&(this.services.health[3]<.25||this.services.battery<=0))lock=undefined
+  if(lock&&!viper){
    const angle=this.q.angleTo(lock)
    this.q.rotateTowards(lock,Math.min(slew*dt,angle*(1-Math.exp(-dt*5))))
    this.omega.set(0,0,0)
@@ -137,16 +140,34 @@ export class Craft{
   }
   const rcsExhaust=rcsIsp*G0
   const turning=axes.lengthSq()>0
-  if(this.prop>0&&(turning||this.control!=='free'&&this.omega.lengthSq()>1e-10)){
-   const command=this.omega.clone().addScaledVector(axes,dt*angularAccel)
-   if(this.control!=='free')command.multiplyScalar(Math.exp(-dt*(turning?2.45:5.7)))
-   command.clampLength(0,maxRate)
-   const change=command.sub(this.omega)
+  if(this.prop>0&&(lock||turning||this.control!=='free'&&this.omega.lengthSq()>1e-10)){
+   let change:V
+   if(viper){
+    // Both steering and dampers apply a real jet couple. No attitude lock
+    // can slew the fighter without thrust or snap an existing rate to zero.
+    const limit=v(arm,arm,rollArm).divide(inertia).multiplyScalar(dt*rcs/this.mass)
+    let desired=axes.clone().clampScalar(-1,1).multiplyScalar(maxRate)
+    if(lock){
+     const error=this.q.clone().invert().multiply(lock)
+     const axis=v(error.x,error.y,error.z).multiplyScalar(error.w<0?-1:1)
+     const angle=2*Math.atan2(axis.length(),Math.abs(error.w))
+     // Match the tracking lag used in the guidance lead, within the
+     // physical torque budget, across both short and long timesteps.
+     desired=axis.setLength(Math.min(slew,-Math.expm1(-5*dt)*angle/dt))
+    }else if(this.control==='free')desired=this.omega.clone().add(axes.clone().clampScalar(-1,1).multiply(limit)).clampScalar(-maxRate,maxRate)
+    change=desired.sub(this.omega).clamp(limit.clone().negate(),limit)
+    jetDemand?.copy(change).divide(limit)
+   }else{
+    const command=this.omega.clone().addScaledVector(axes,dt*angularAccel)
+    if(this.control!=='free')command.multiplyScalar(Math.exp(-dt*(turning?2.45:5.7)))
+    change=command.clampLength(0,maxRate).sub(this.omega)
+    jetDemand?.copy(change).multiplyScalar(1/(dt*angularAccel))
+   }
    const angularImpulse=change.clone().multiply(inertia)
    const equivalent=(Math.abs(angularImpulse.x)+Math.abs(angularImpulse.y))/arm+Math.abs(angularImpulse.z)/rollArm
    const needed=this.mass*(-Math.expm1(-equivalent/rcsExhaust))
    const fraction=needed>0?Math.min(1,this.prop/needed):1
-   jetDemand?.copy(change).multiplyScalar(fraction/(dt*angularAccel))
+   jetDemand?.multiplyScalar(fraction)
    this.omega.addScaledVector(change,fraction)
    this.prop=Math.max(0,this.prop-needed*fraction)
   }
@@ -161,6 +182,7 @@ export class Craft{
   this.omega.copy(momentum).applyQuaternion(rotation.invert()).divide(inertia)
  }
  translate(command:V,dt:number){
+  if(this.vehicle==='viper')command=command.clone().clampScalar(-1,1)
   const axes=command.manhattanLength()
   if(!axes||!this.prop)return v()
   const exhaust=this.spec.rcsIsp*G0

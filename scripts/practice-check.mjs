@@ -17,7 +17,7 @@ const only=process.env.PHASES?.split(' ')||[]
 const api=[],soil=[]
 try{
  p.setDefaultTimeout(155000)
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url());if(/\/maps\/(?:lunar|stone)\.webp/.test(r.url()))soil.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url());if(/\/maps\/(?:lunar|stone)\.webp/.test(r.url()))soil.push(r.url())})
  for(const [index,c] of chapters.slice(3).entries()){
   const phase=c.route.split('=')[1]
   if(only.length&&!only.includes(phase))continue

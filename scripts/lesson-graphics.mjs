@@ -151,7 +151,7 @@ try{
   ['heat','T + 33:01    /    57 km','Peak heat flux   455 kW/m²'],
   ['chute','T + 38:19    /    3 km','Main parachutes'],
   ['water','T + 42:19    /    0.83 m/s','Pacific splashdown'],
-  ['end','PERILUNE    /    FLIGHT SCHOOL','Map  →  Burn  →  Entry','iaiabox.modo2.org/space']
+  ['end','PERILUNE    /    FLIGHT SCHOOL','Map  →  Burn  →  Entry','arizzi74.github.io/perilune/play/']
  ]
  for(const card of cards)put(work+'/'+card[0]+'-label.png',await p.evaluate(a=>window.title(...a),card))
  for(let i=0;!titles&&i<total;i++){

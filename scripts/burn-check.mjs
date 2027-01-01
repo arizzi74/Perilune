@@ -33,7 +33,7 @@ const open=async key=>{
 }
 const api=[]
 try{
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url())})
  await p.addInitScript(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='animate'?0:raf(fn)})
  await open('raise')
  await p.evaluate(()=>document.fonts.ready)

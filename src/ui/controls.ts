@@ -692,6 +692,21 @@ export class Controls{
     if(f.jump?.rendezvous){this.guide(false);close();this.release();this.screen(false)}
     else p.refreshPod()
     break
+   case 'land-selene':{
+    const reply=f.landAtSelene()
+    if(f.guidance?.selene){close();this.release();this.screen(false);rig.change('chase');hud.update(true)}
+    else hud.toast(reply,'warn')
+    break
+   }
+   case 'launch-viper':case 'return-viper':case 'stop-return':case 'recover-viper':{
+    this.release()
+    if(a==='launch-viper')f.launchViper()
+    else if(a==='recover-viper')f.recoverViper()
+    else if(a==='return-viper')f.returnViper()
+    else f.cancelViperReturn()
+    this.guide(false);this.screen(false);close();rig.update(f,0)
+    hud.update(true);break
+   }
    case 'deploy-lander':case 'recover-lander':{
     const route=p.name==='route',deploy=a==='deploy-lander'
     const boarded=deploy?f.canDeployLander:f.canRecoverLander
@@ -747,6 +762,17 @@ export class Controls{
     break
    }
    case 'start':case 'reset':{
+    if(a==='reset'&&!opt&&f.seleneLander&&f.s.primary==='moon'&&!f.surfaceStart){
+     this.action('journey/moonbase');break
+    }
+    if(a==='reset'&&!opt&&f.s.vehicle==='viper'&&f.carrier?.vehicle==='galactica'){
+     const world=f.carrier.primary
+     if(availableDestination(world)){
+      close();this.release();computer.reset();this.guide(false)
+      f.reset(world,'galactica');f.launchViper()
+      this.displayedEnd=false;this.screen(false);rig.update(f,0);hud.update(true);break
+     }
+    }
     const choose=a==='start'&&(p.name==='scenario'||p.name==='hangar')
     const vehicle=choose?p.previewVehicle:f.s.vehicle
     this.guide(false)
@@ -852,6 +878,7 @@ export class Controls{
    case 'lock':close();f.setAttitude(opt as Attitude);break
    case 'stabilize':f.setAttitude(f.s.control==='free'?'hold':'free');break
    case 'shield':case 'chute':case 'gear':{
+    if(a==='gear'&&f.s.vehicle==='viper'){f.setViperGear(!f.s.gearDown);back();break}
     const locked=a==='gear'&&gearLock(f)
     if(locked){hud.toast(locked);break}
     if(a==='gear'&&f.s.descent){hud.toast('The landing gear stayed on the Moon.');break}

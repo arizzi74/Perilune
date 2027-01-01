@@ -1,3 +1,4 @@
+import {SELENE} from '../selene/site'
 import {LUNAR_SITE} from '../odyssey/lunar-site'
 import {ensureGalaxyBody} from './galaxy/install'
 import {B,radius,Id,canLand,availableDestination,Ephemeris} from '../sim/world'
@@ -20,6 +21,7 @@ export const sites=[
  {id:'mare',world:'titan',label:'Titan at sea',lat:-70.893,lon:-60.815,detail:'A floating base on liquid hydrocarbons'},
  {id:'earth',world:'earth',label:'Tuscan foothills',lat:44,lon:11,detail:'Return to a green Earth'},
  {id:'ocean',world:'earth',label:'Open ocean',lat:12,lon:64,detail:'Splashdown in the Arabian Sea'},
+ {id:'moonbase',world:'moon',label:'Selene Terminal',lat:SELENE.lat,lon:SELENE.lon,detail:'Walk from Pad 10B to the crater terminal'},
  {id:'monolith',world:'moon',label:'Lunar monolith',lat:LUNAR_SITE.lat,lon:LUNAR_SITE.lon,detail:'A black monument in the polar highlands'},
  {id:'moon',world:'moon',label:'Eastern limb',lat:-41.111,lon:78.969,detail:'Earth above the lunar horizon'},
  {id:'venus',world:'venus',label:'The furnace',lat:18.333,lon:35.55,detail:'An instrumented landing under the clouds'},
@@ -76,6 +78,7 @@ export function placeSurface(f:Flight,id:Id,lat:number,lon:number,vehicle:Vehicl
  if(!canLand(id)&&id!=='earth'||![lat,lon].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180)return false
  if(!canLandVehicle(vehicle,!!B[id].atmos))vehicle='pl01'
  f.reset(id,vehicle,epoch)
+ f.seleneLander=id==='moon'&&lat===SELENE.lat&&lon===SELENE.lon&&vehicle==='pl01'
  f.surfaceStart=true;f.surfacePoint={id,lat,lon,epoch}
  const {s,e}=f,{x,y,z}=e.axes(id),b=B[id]
  const n=x.multiplyScalar(Math.cos(lat*RAD)*Math.cos(lon*RAD)).addScaledVector(y,Math.sin(lat*RAD)).addScaledVector(z,Math.sin(lon*RAD)*Math.cos(lat*RAD)).normalize()

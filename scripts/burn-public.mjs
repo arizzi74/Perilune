@@ -15,7 +15,7 @@ const api=[],stages=[]
 const now=Date.now(),log=(...s)=>console.log(Math.round((Date.now()-now)/100)/10+' s',...s)
 try{
  p.setDefaultTimeout(155000)
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url())})
  await p.goto(base+(aboard?'?burn=entry':'?burn=raise'),{waitUntil:'domcontentloaded'})
  await p.locator('#boot').waitFor({state:'detached'})
  if(!local)assert.equal(await p.evaluate(()=>Object.hasOwn(window,'flight')||Object.hasOwn(window,'controls')),false)

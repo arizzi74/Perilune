@@ -18,7 +18,7 @@ export function startingVehicle(query:string):VehicleId{
  return 'pl01'
 }
 export const shortVehicle={
- pl01:'PL-01',asterion:'Asterion',enterprise:'Enterprise',ornithopter:'Kite',lighter:'Lighter',ixian:'Courier',aurora:'Aurora',lyra:'Lyra',starship:'Starship',galactica:'Galactica',apollo:'Apollo',eagle:'Eagle',shuttle:'Shuttle',dragon:'Dragon',soyuz:'Soyuz',nuclear:'Kestrel',modular:'Meridian'
+ pl01:'PL-01',asterion:'Asterion',enterprise:'Enterprise',ornithopter:'Kite',lighter:'Lighter',ixian:'Courier',aurora:'Aurora',lyra:'Lyra',starship:'Starship',galactica:'Galactica',viper:'Viper',apollo:'Apollo',eagle:'Eagle',shuttle:'Shuttle',dragon:'Dragon',soyuz:'Soyuz',nuclear:'Kestrel',modular:'Meridian'
 } as const
 const fleetOrder=Object.keys(shortVehicle) as VehicleId[]
 const manifest={
@@ -31,7 +31,8 @@ const manifest={
  enterprise:{type:'Galaxy-class explorer',body:'Pilot NCC-1701-D on impulse in orbit. In open space, engage the twin warp nacelles for speeds up to 1,000,000 c.',note:'Fictional flight model · Vacuum only. Mass and sublight performance are simulation estimates.',cap:'Impulse engines · Warp drive'},
  aurora:{type:'Deep survey flagship',body:'Survey distant systems from a panoramic bridge. Cross space on split fold coils, trim the orbit with hydrogen-fueled fusion torches and send the PL-01 to the surface.',note:'Long burns heat the drive and reduce thrust. Coast to cool the radiators.',cap:'Fusion propulsion · Fold drive'},
  lyra:{type:'Choir expedition vessel',body:'Pilot a Choir vessel with swept field sails and a ring-shaped magnetic nozzle. The sails change shape during a dimensional jump.',note:'The plasma drive expels ionized hydrogen. Use the maneuvering jets for small orbit corrections.',cap:'Magnetic plasma propulsion'},
- galactica:{type:'Fleet carrier',body:'Stay in orbit and deploy a PL-01 from the starboard pod for surface trips.',note:'Original design · Fictional performance',cap:'Orbital operations'},
+ viper:{type:'Single-seat interceptor',body:'Turn on reaction jets. Thrust in any direction while your momentum carries you downrange. Deploy from Galactica to practise recovery.',note:'Fictional craft · Estimated performance',cap:'Three sublight engines'},
+ galactica:{type:'Fleet carrier',body:'Launch a Viper from the starboard tube or deploy a PL-01 for surface trips.',note:'Original design · Fictional performance',cap:'Orbital operations'},
  apollo:{type:'Command and service modules',body:'Trim a lunar orbit with the service propulsion engine, or practice a precision rendezvous.',note:'Apollo 11 era · Combined orbital stack',cap:'Orbital operations'},
  eagle:{type:'Lunar module',body:'Land on an airless world, then separate the ascent stage to return to orbit.',note:'Separate ascent tank · Simplified lunar lander',cap:'Airless landing'},
  shuttle:{type:'Winged orbiter',body:'Maneuver on two orbital engines. Align the docking collar above the cargo bay for capture.',note:'Orbiter only · No runway or atmospheric phase',cap:'Orbital operations'},
@@ -65,6 +66,7 @@ function launch(f:Flight,id:VehicleId){
 // Each example is an ordinary starting preset. Opening a bookmark or
 // inspecting a model leaves the active flight untouched until a pilot taps.
 function exampleFlight(f:Flight,id:VehicleId){
+ if(id==='viper'||id==='galactica')return '<button data-action="journey/viper" class="secondary example-flight">'+icon('Rocket',16)+'Launch Viper from Galactica</button>'
  if(isDuneVehicle(id)){
   const [world,name]=id==='ornithopter'?['arrakis','Arrakis']:id==='ixian'?['ix','Ix']:['caladan','Caladan']
   return '<button data-action="imperium-descent/'+world+'/'+id+'" class="secondary example-flight">'+icon('ArrowDownToLine',16)+name+' descent</button>'
@@ -100,7 +102,7 @@ export function hangar(f:Flight,id:VehicleId){
      ${id==='aurora'?'<button type="button" data-action="test-fold" aria-pressed="false" title="Deploy the split fold coils">'+icon('Orbit',17)+'Fold coils</button>':''}
      ${hasDedicatedDrive(id)?'<button type="button" data-action="test-fold" aria-pressed="false" title="Preview the field drive">'+icon('Orbit',17)+(id==='asterion'?'Bubble':'Warp')+'</button>':''}
      ${id==='lyra'?'<button type="button" data-action="test-fold" aria-pressed="false" title="Deploy the field sails">'+icon('Wind',17)+'Field sails</button>':''}
-     ${!canLandVehicle(id)?'':'<button type="button" class="tool" data-action="inspect-gear" title="Preview landing gear" aria-label="Preview landing gear" aria-pressed="false">'+icon('ArrowDownToLine',18)+'</button>'}
+     ${!canLandVehicle(id)&&id!=='viper'?'':'<button type="button" class="tool" data-action="inspect-gear" title="Preview landing gear" aria-label="Preview landing gear" aria-pressed="false">'+icon('ArrowDownToLine',18)+'</button>'}
      <button type="button" class="tool" data-action="inspect-belly" title="Inspect underside" aria-label="Inspect underside" aria-pressed="false">${icon('FlipVertical2',18)}</button>
      ${iconBtn('inspect-reset','Focus','Recenter vehicle')}
     </div>
@@ -136,7 +138,23 @@ export function hangar(f:Flight,id:VehicleId){
    </div>
   </div>`
 }
+function fighterControls(f:Flight,guide:boolean){
+ const countdown=f.viperLaunchCountdown
+ const underway=countdown!==undefined
+ const range=f.viperRecoveryDistance,speed=f.carrierSpeed
+ const capture=f.canRecoverViper,waiting=f.viperReturnUnavailable
+ const action=f.viperReturning?'stop-return':capture?'recover-viper':'return-viper'
+ const title=f.viperReturning?'Cancel recovery assist':capture?'Recover aboard Galactica':'Return to Galactica'
+ const description=underway?'Hold for rail release. Your flight controls will unlock as you exit the pod.':
+  f.viperReturning?'Aligning to the recovery cradle on reaction jets.':capture?'Ready to board.':waiting||'Recovery assist matches speed and lowers the skids. Capture when aligned.'
+ return '<div class="pod-controls"><div><small>Galactica · Starboard pod</small>'+
+  (!underway&&f.carrierDistance<=150000?'<button data-action="watch-carrier">'+icon('Camera',16)+'View</button>':'')+'</div>'+
+  '<p class="pod-nav">'+(underway?(countdown>0?'T − '+countdown.toFixed(1)+' s':'On rail'):Number.isFinite(range)?dist(range)+' · '+fmt(speed,speed<5?2:0)+' m/s relative':'Galactica in '+B[f.carrier!.primary].name+' orbit')+'</p>'+
+  '<p>'+description+'</p>'+(underway?'':'<button data-action="'+action+'" class="secondary expand" '+(!f.viperReturning&&!capture&&waiting?'disabled':'')+'>'+icon('ArrowDownToLine',17)+title+'</button>')+
+  (!underway&&withinReach(f)?'<button data-action="dock-guide" aria-pressed="'+guide+'" class="secondary expand">'+icon('Radar',17)+(guide?'Restore attitude display':'Recovery display')+'</button>':'')+'</div>'
+}
 export function carrierControls(f:Flight,compact=false,guide=false){
+ if(f.s.vehicle==='viper'&&f.carrier)return fighterControls(f,guide)
  const docked=isCarrier(f.s.vehicle)
  if(!docked&&!f.carrier)return ''
  const name=carrierName(docked?f.s.vehicle:f.carrier!.vehicle)
@@ -147,6 +165,7 @@ export function carrierControls(f:Flight,compact=false,guide=false){
   <div><small>${docked?'Starboard flight pod':f.carrier!.spec.name}</small>
     ${!docked&&f.carrierDistance<=150000?'<button data-action="watch-carrier" title="Follow '+name+'">'+icon('Camera',16)+'View</button>':''}
   </div>
+  ${f.s.vehicle==='galactica'?'<button data-action="launch-viper" class="primary expand" '+(f.canLaunchViper?'':'disabled')+'>'+icon('Rocket',17)+'Launch Viper Mark VIIb</button>'+(f.viperLaunchUnavailable?'<p>'+f.viperLaunchUnavailable+'</p>':''):''}
   ${docked?(compact?'':'<p>Deploy a PL-01 for surface operations. '+name+' will coast in its present orbit.</p>'):
     '<p class="pod-nav">'+(Number.isFinite(range)?'Pod '+dist(range)+' · '+fmt(speed,speed<5?2:0)+' m/s relative':'Carrier in '+B[f.carrier!.primary].name+' orbit')+'</p>'+
     (compact?'':'<p>Coast within 100 m of the starboard approach point at 1 m/s or less. Use the translation jets for fine control.</p>')}

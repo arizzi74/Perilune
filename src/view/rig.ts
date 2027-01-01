@@ -14,6 +14,7 @@ import {hullAttitude} from '../sim/ship'
 import {isDuneVehicle} from '../sim/vehicles'
 import {europaCamera} from '../odyssey/europa'
 import {jovianCamera} from '../odyssey/camera'
+import {seleneCamera} from './selene-camera'
 import {lunarCamera} from '../odyssey/lunar-camera'
 import {lunarAge} from '../odyssey/state'
 import {huntCamera} from '../imperium/hunt-camera'
@@ -327,8 +328,8 @@ export class Rig{
   const length=f.s.spec.length
   const aurora=f.s.vehicle==='aurora'
   const lyra=f.s.vehicle==='lyra',d=f.s.vehicle==='enterprise',alcubierre=f.s.vehicle==='asterion'
-  this.camera.position.copy(f.s.forward).multiplyScalar(d?143:alcubierre?56:aurora?156:lyra?73:upper?16:carrier?175:f.s.vehicle==='pl01'?5.5:length*.29)
-   .addScaledVector(up(f.s.q),d?67:alcubierre?3.8:aurora?30.2:lyra?12.8:upper?3.5:carrier?78:f.s.vehicle==='pl01'?1.41:Math.min(2.1,length*.112))
+  this.camera.position.copy(f.s.forward).multiplyScalar(d?143:alcubierre?56:aurora?156:lyra?73:upper?16:carrier?175:f.s.vehicle==='pl01'?5.5:f.s.vehicle==='viper'?1.1:length*.29)
+   .addScaledVector(up(f.s.q),d?67:alcubierre?3.8:aurora?30.2:lyra?12.8:upper?3.5:carrier?78:f.s.vehicle==='pl01'?1.41:f.s.vehicle==='viper'?.65:Math.min(2.1,length*.112))
  }
  // Track the midpoint of the two stellar directions with a long lens. Keep
  // the physical disk sizes. A wider vertical field fits the pair on phones.
@@ -540,7 +541,8 @@ export class Rig{
   if(reset){
    this.lastId=f.startCount;this.lastVehicle=s.vehicle
    this.change('chase')
-   this.trackingCarrier=!!f.carrier
+   this.trackingCarrier=!!f.carrier&&s.vehicle!=='viper'
+   if(s.vehicle==='viper'&&f.viperLaunchProgress!==undefined)this.change('cockpit')
   }
   if(this.hunt!==f.port?.hunt){
    this.hunt=f.port?.hunt
@@ -990,6 +992,12 @@ export class Rig{
     exteriorDepth(cam,-cam.position.dot(fwd))
    }
   }else this.flightDeck(f)
+  if(s.vehicle==='viper'&&f.viperLaunchProgress!==undefined&&!this.first){
+   // A chase lens cannot sit outside the tube wall during launch.
+   cam.near=.085;cam.position.set(.95,1.28,6.05).applyQuaternion(s.q)
+   cam.quaternion.copy(s.q);cam.rotateY(.11);cam.rotateX(-.14);cam.fov=portrait?93:72
+  }
+  if(this.mode==='chase'&&!this.freeLook&&this.zoom===1)seleneCamera(cam,f)
   acquisitionCamera(this,f,dt)
   if(f.handover)handoverCamera(this,s,f.handover)
   else if(f.tender)tenderCamera(this,s,f.tender)

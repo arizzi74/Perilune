@@ -21,6 +21,7 @@ import {Equipment} from './equipment'
 import {tablePosition} from './plot'
 import {Interior} from './interior'
 import {berth,deckAt,eyeHeight,hatch,jetReserve,Look,oxygenSeconds,Suit,Walk,type Deck,type EvaMode} from './motion'
+import {evaShipRadius} from './variant-hulls'
 
 const titles:Record<Deck,string>={bridge:'Observation bridge',corridor:'Service corridor',hangar:'Flight hangar',airlock:'Airlock 03'}
 const zenith=v(0,1),origin=v()
@@ -129,12 +130,14 @@ export class Eva{
  private prepareOutside(){
   const {s,d}=this.f
   const terrain=s.onGround?this.ground:undefined
-  const anchor=hatch(s.vehicle)
+  const selene=this.f.seleneLander&&s.vehicle==='pl01'
+  const anchor=hatch(s.vehicle,selene)
   if(terrain){
    terrain.update(this.f)
    this.transport??=new SurfaceVehicle(terrain,this.f)
    this.centre.copy(terrain.group.position).negate().applyQuaternion(terrain.group.quaternion.clone().invert())
-   const offset=isDuneVehicle(s.vehicle)?shipExclusion(s.vehicle)+1.4:s.vehicle==='starship'?12.5:8.55
+   const offset=selene||s.vehicle==='viper'?evaShipRadius(s.vehicle,selene)+1.4:
+    isDuneVehicle(s.vehicle)?shipExclusion(s.vehicle)+1.4:s.vehicle==='starship'?12.5:8.55
    anchor.copy(this.centre);anchor.x+=offset*(terrain.survey?.liftSide??1)
    const eye=d.water&&!terrain.survey?1.21:eyeHeight
    anchor.y=terrain.surfaceHeight(anchor.x,anchor.z)+eye
@@ -150,7 +153,7 @@ export class Eva{
    if(this.carrier){
     this.staging.add(v(4.5,5.25,8))
     aim.set(.94,-.273)
-   }else if(isDuneVehicle(s.vehicle)||s.vehicle==='aurora'||s.vehicle==='lyra'||s.vehicle==='asterion'||s.vehicle==='enterprise'){
+   }else if(selene||s.vehicle==='viper'||isDuneVehicle(s.vehicle)||s.vehicle==='aurora'||s.vehicle==='lyra'||s.vehicle==='asterion'||s.vehicle==='enterprise'){
     this.staging.add(v(4.7,4.35,7.15))
     aim.toward(anchor.clone().sub(this.staging))
    }else{
@@ -160,8 +163,8 @@ export class Eva{
    if(s.rescue)aim.toward(rescueHatch(s).sub(this.staging))
    this.stagingView.copy(aim.q)
   }
-  this.suit.reset(anchor,this.staging,s.vehicle,s.onGround)
-  this.gear!.setup(s.vehicle,this.suit,terrain,this.centre,!!s.descent)
+  this.suit.reset(anchor,this.staging,s.vehicle,s.onGround,selene)
+  this.gear!.setup(s.vehicle,this.suit,terrain,this.centre,!!s.descent,selene)
  }
  private notify(text:string,seconds=3.1){
   this.msg=text;this.until=this.f.clock+seconds;this.uiDelay=0
@@ -277,7 +280,7 @@ export class Eva{
   this.halt();this.ui!.reset()
   this.mode=s.onGround?'surface':'space'
   s.control='hold'
-  this.suit.reset(this.suit.anchor,this.staging,s.vehicle,this.surface)
+  this.suit.reset(this.suit.anchor,this.staging,s.vehicle,this.surface,this.f.seleneLander&&s.vehicle==='pl01')
   this.look.toward(v(0,0,-1).applyQuaternion(this.stagingView))
   if(this.surface)this.ground.startWalk(this.f)
   else this.suit.velocity.set(.063,.039,.079)
@@ -477,7 +480,7 @@ export class Eva{
   if(lock.open&&walk.p.z>48.48)this.depart()
  }
  private surfaceApproach(to:V,reach:number){
-  const limit=shipExclusion(this.f.s.vehicle)
+  const limit=evaShipRadius(this.f.s.vehicle,this.f.seleneLander)
   const p=this.suit.p,delta=this.ground.walkWaypoint(p,to,Math.max(.5,reach-1.25),this.centre,limit).sub(p)
   delta.y=0
   return delta.normalize()

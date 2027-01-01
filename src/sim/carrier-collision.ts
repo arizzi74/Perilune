@@ -1,5 +1,6 @@
 import {Q,V,v} from './math'
 import type {Craft} from './ship'
+import {VIPER_LAUNCH} from './viper'
 
 // Simplified pressure hulls in the metre coordinates of view/battlestar.
 // The carrier holds a fixed inertial attitude between release and capture.
@@ -95,6 +96,17 @@ for(const s of signs){
  }
 }
 
+// The cased starboard catapult occupies the lower part of the transfer
+// aperture. The deck above retains the original PL-01 clearance.
+{
+ const {startX,mouthX,y,z,innerWidth,innerHeight,wall}=VIPER_LAUNCH
+ const back=startX-5,length=mouthX-back,center=.5*(back+mouthX)
+ for(const side of signs){
+  box(center,y+side*(innerHeight+wall)/2,z,length,wall,innerWidth+2*wall)
+  box(center,y,z+side*(innerWidth+wall)/2,length,innerHeight,wall)
+ }
+}
+
 // Aurora's parked hull maintains stowed coils and radiator assemblies.
 sections(flagship,[
  [-210,0,1,7,3,2],[-181,0,2,38,12,9],[-156,0,3,53,17,14],[-127,0,3,57,20,16],
@@ -133,7 +145,9 @@ function clip(a:V,b:V,radius:number,first:number,parts:Plane[][]){
 // a level lander transit the decks and fly through the launch apertures.
 const probes=[[0,-.2,-9,1.1],[0,0,-5.4,2.1],[0,0,-1.2,2.3],[0,0,3,2.2]]
 for(const s of signs)probes.push([s*3.23,0,6.1,1.4],[s*6.3,.5,4,1.6],[s*6.5,2,4.7,1])
-export function carrierImpact(c:Craft,start:V,end:V,from:Q,to:Q):number|undefined{
+const viperProbes=[[0,-.1,-4.25,.74],[0,0,-2.46,.92],[0,.32,-.88,1.03],[0,0,1.1,1.08],[0,1.14,3.54,.81]]
+for(const s of signs)viperProbes.push([s*.91,-.165,4.17,.82],[s*1.89,0,2.1,.55],[s*2.6,.02,2.74,.3])
+export function carrierImpact(c:Craft,start:V,end:V,from:Q,to:Q,vehicle:Craft['vehicle']='pl01'):number|undefined{
  // Relative endpoints in one inertial frame. Reject distant trajectories
  // before doing any quaternion work, including long coast/forecast steps.
  if(Math.min(start.x,end.x)>780||Math.max(start.x,end.x)<-780||
@@ -144,7 +158,7 @@ export function carrierImpact(c:Craft,start:V,end:V,from:Q,to:Q):number|undefine
  const p=v(),q=v()
  const parts=c.vehicle==='aurora'?flagship:hull
  let first=Infinity
- for(const [x,y,z,r] of probes){
+ for(const [x,y,z,r] of vehicle==='viper'?viperProbes:probes){
   p.set(x,y,z).applyQuaternion(from).applyQuaternion(inv).add(a)
   q.set(x,y,z).applyQuaternion(to).applyQuaternion(inv).add(b)
   first=clip(p,q,r,first,parts)
@@ -157,6 +171,6 @@ export function carrierImpact(c:Craft,start:V,end:V,from:Q,to:Q):number|undefine
 export function collisionIn(c:Craft,s:Craft,horizon:number):number|undefined{
  if(c.primary!==s.primary||c.destroyed||s.destroyed||horizon<0||!Number.isFinite(horizon))return
  const a=s.p.clone().sub(c.p),b=s.u.clone().sub(c.u).multiplyScalar(horizon).add(a)
- const t=carrierImpact(c,a,b,s.q,s.q)
+ const t=carrierImpact(c,a,b,s.q,s.q,s.vehicle)
  if(t!==undefined)return horizon*t
 }

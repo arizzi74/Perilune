@@ -6,7 +6,7 @@ import {mkdir,readFile,writeFile,chmod} from 'node:fs/promises'
 import {chromium} from 'playwright'
 import {linerPlate,publicationPdf} from './guide-plates.mjs'
 
-const home='https://iaiabox.modo2.org/space/'
+const home='https://arizzi74.github.io/perilune/play/'
 const output=process.argv.includes('--proof')?'checks/heighliners-chart-proof.pdf':'public/heighliners-chart.pdf'
 const width=1440
 const planets=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune']

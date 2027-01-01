@@ -6,7 +6,7 @@ const path=process.env.FLEET_FOLDER||'public/vehicles'
 try{
  await mkdir(path,{recursive:true})
  const chosen=process.argv.slice(2)
- for(const id of ['pl01','starship','galactica','ornithopter','lighter','ixian']){
+ for(const id of ['pl01','starship','galactica','viper','ornithopter','lighter','ixian']){
   if(chosen.length&&!chosen.includes(id))continue
   const data=await p.evaluate(async id=>{
    const {portrait}=await import('/space/scripts/fleet-portrait.ts')

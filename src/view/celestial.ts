@@ -99,7 +99,7 @@ export class Celestial{
  constructor(public maps:Textures){
   this.sky=new T.Mesh(screen,new T.ShaderMaterial({
    vertexShader:screenVert,fragmentShader:skyFrag,depthWrite:false,depthTest:false,
-   uniforms:{...this.air,...this.ref,milkyway:maps.values.milkyway,sun:u(v()),angle:u(.0046),sunVisible:u(1),toSun:u(new T.Matrix3()),solNoise:u(maps.noise),solPhase:u(0),solActivity:u(v())}
+   uniforms:{...this.air,...this.ref,milkyway:maps.values.milkyway,skyExposure:u(1),sun:u(v()),angle:u(.0046),sunVisible:u(1),toSun:u(new T.Matrix3()),solNoise:u(maps.noise),solPhase:u(0),solActivity:u(v())}
   }))
   this.sky.frustumCulled=false;this.sky.renderOrder=-100
   this.scene.add(this.sky)
@@ -283,6 +283,11 @@ export class Celestial{
   }
   this.storm=!preview&&!observation&&isGiant(f.d.id)&&this.lightning&&!this.reduceFlashes.matches?stormLight(f.clock,f.d.air.pressure):0
   const sky=this.sky.material.uniforms
+  // Expose for the white ceramic hull and illuminated regolith during
+  // a daylight landing. The Sun and reflected planetary light remain.
+  const lunarExposure=f.seleneLander&&f.d.id==='moon'&&!preview&&!observation&&!f.jump?
+   smooth(f.d.n.dot(this.sun),.01,.22)*(1-smooth(f.d.height,120,1100)):0
+  sky.skyExposure.value=1-.965*lunarExposure
   sky.sun.value.copy(lights[0]?.ray??this.sun)
   sky.sunVisible.value=!remote&&camera.position.lengthSq()>1e6?sunlight(f.e,eye):this.visibility
   sky.angle.value=lights[0]?.size??this.sunSize
@@ -296,7 +301,8 @@ export class Celestial{
   if(this.stars){
    const un=this.stars.material.uniforms
    un.scale.value=clamp(pixelRatio*.94,.8,2.4)
-   un.density.value=change
+   un.density.value=change*(1-lunarExposure)
+   if(lunarExposure>.99)this.stars.visible=false
    const center=sky.sun.value
    un.solDisk.value.set(center.x,center.y,center.z,sky.angle.value)
   }

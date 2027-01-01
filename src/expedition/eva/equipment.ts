@@ -6,7 +6,8 @@ import {isDuneVehicle,vehicles,type DuneVehicle,type VehicleId} from '../../sim/
 import {serviceDeck,shipExclusion} from '../../sim/imperial-hulls'
 import type {Surface} from '../../view/surface'
 import type {Finishes} from './finish'
-import {hatch,type Suit} from './motion'
+import {hatch,hatchNormal,type Suit} from './motion'
+import {evaShipRadius} from './variant-hulls'
 import {systemsList,componentNames,type Component} from '../survival'
 
 const horizontal:P=[-Math.PI/2,0,0]
@@ -17,6 +18,11 @@ type SocketFitting=[point:P,normal?:P]
 // Panel origins and outward normals, measured in ship coordinates. The
 // panel cases clear the outer skin while their brackets seat into the shell.
 const sockets={
+ viper:[
+  [[0,1.203,4.23],[0,.992,.123]],[[-1.60,.31,2.60],[-.918,.397,0]],
+  [[1.60,.31,2.60],[.918,.397,0]],[[.05,.41,-3.18],[0,.977,-.212]],
+  [[-.92,.495,-.54],[-.849,.529,0]],[[.92,.495,-.54],[.849,.529,0]],
+ ],
  pl01:[
   [[0,2.19,3.85]],[[-3.056,1.447,-1.602],[.022,.999,.035]],
   [[3.056,1.447,-1.602],[-.022,.999,.035]],[[0,.939,-8.468],[0,.976,-.218]],
@@ -84,6 +90,12 @@ const sockets={
  ],
 } satisfies Record<Exclude<VehicleId,'lyra'|DuneVehicle>,SocketFitting[]>
 
+const seleneSockets:SocketFitting[]=[
+ [[0,4.61,4.83],[0,.967,.254]], [[-4.81,0,3.37],[-1,0,0]],
+ [[4.81,0,3.37],[1,0,0]], [[0,2.03,-6.53],[0,.96,-.28]],
+ [[-2.97,1.33,-2.36],[-.9,.38,-.2]], [[2.97,1.33,-2.36],[.9,.38,-.2]],
+]
+
 // After separation the panels belong to the ascent module alone.
 const eagleAscent:SocketFitting[]=[
  [[-1.276,.933,-.668],[-.695,.365,-.619]],[[-1.947,0,.223],[-.992,0,-.126]],
@@ -100,17 +112,18 @@ const lyraSockets:SocketFitting[]=[[2.3,-48],[-2.35,-53],[2.65,-57],[1.7,-64],[-
  return [point.toArray(),normal.toArray()]
 })
 
-function socketFitting(id:VehicleId,i:number,stagedEagle:boolean):SocketFitting{
+function socketFitting(id:VehicleId,i:number,stagedEagle:boolean,selene:boolean):SocketFitting{
  if(isDuneVehicle(id)){
   const {roof,z,width,spacing}=serviceDeck[id]
   return [[i%2?width:-width,roof+.255,z+spacing*[1,-1,-1.69][i>>1]]]
  }
  if(id==='lyra')return lyraSockets[i]
+ if(id==='pl01'&&selene)return seleneSockets[i]
  return (id==='eagle'&&stagedEagle?eagleAscent:sockets[id])[i]
 }
 
-export function socket(id:VehicleId,i:number,stagedEagle=false){
- return v(...socketFitting(id,i,stagedEagle)[0])
+export function socket(id:VehicleId,i:number,stagedEagle=false,selene=false){
+ return v(...socketFitting(id,i,stagedEagle,selene)[0])
 }
 
 function station(m:Finishes){
@@ -350,24 +363,27 @@ export class Equipment{
   this.group.visible=false
  }
  station(system:string){return this.stations.find(s=>s.system===system)}
- setup(id:VehicleId,suit:Suit,terrain?:Surface,centre=v(),stagedEagle=false){
+ setup(id:VehicleId,suit:Suit,terrain?:Surface,centre=v(),stagedEagle=false,selene=false){
   this.gloves.reset()
   this.space.visible=!terrain;this.ground.visible=!!terrain
-  this.collar.position.copy(hatch(id))
+  this.collar.position.copy(hatch(id,selene))
+  this.collar.quaternion.setFromUnitVectors(unitY,hatchNormal(id,selene))
+  this.collar.scale.setScalar(id==='viper'?.56:1)
   this.lift.position.copy(suit.anchor)
   this.lift.position.y=terrain?.surfaceHeight(suit.anchor.x,suit.anchor.z)??0
   this.mast.position.copy(this.lift.position);this.mast.position.z+=.882
-  this.mast.scale.y=isDuneVehicle(id)?vehicles[id].gearHeight:id==='starship'?28:id==='eagle'?3.25:9
-  const panelScale=terrain?1:id==='eagle'?.7:id==='soyuz'?.75:1
+  this.mast.scale.y=selene?13.4:id==='viper'?2.18:isDuneVehicle(id)?vehicles[id].gearHeight:id==='starship'?28:id==='eagle'?3.25:9
+  const panelScale=terrain?1:id==='viper'?.61:id==='eagle'?.7:id==='soyuz'?.75:1
   this.stations.forEach(({point,normal,hardware,bracket},i)=>{
    bracket.visible=!terrain
    if(terrain){
     const t=[2.6,4.6,1.36,0,5.7,.73][i]
     normal.set(Math.sin(t),0,Math.cos(t))
-    point.copy(centre).addScaledVector(normal,isDuneVehicle(id)?shipExclusion(id)+.22:id==='starship'?9:7.6)
+    point.copy(centre).addScaledVector(normal,id==='viper'||selene?evaShipRadius(id,selene)+.32:
+     isDuneVehicle(id)?shipExclusion(id)+.22:id==='starship'?9:7.6)
     point.y=terrain.surfaceHeight(point.x,point.z)+1.2
    }else{
-    const [position,outward]=socketFitting(id,i,stagedEagle)
+    const [position,outward]=socketFitting(id,i,stagedEagle,selene)
     point.set(...position)
     if(outward)normal.set(...outward).normalize()
     else normal.copy(unitY)

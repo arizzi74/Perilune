@@ -1,3 +1,4 @@
+import {portRelief} from '../selene/site'
 import {imperialHeight} from '../imperium/terrain'
 import {isImperial,worldOf} from '../imperium/orbits'
 import {shoreline} from './climates'
@@ -198,7 +199,7 @@ export function relief(id:Key,x:number,y:number,z:number,time=0){
   const scale=clamp(.015+h*.000066,.018,.32)
   return Math.max(.25,h+scale*(hills-300)+ground*.35)
  }
- if(id==='moon')return (dem?gridded(dem,1440,x,y,z,false):0)+.245*(hills-300)+ground*.57+craters(x,y,z,1230)+craters(x,y,z,220)+craters(x,y,z,56)
+ if(id==='moon')return portRelief(x,y,z,(dem?gridded(dem,1440,x,y,z,false):0)+.245*(hills-300)+ground*.57+craters(x,y,z,1230)+craters(x,y,z,220)+craters(x,y,z,56),noise)
  if(id==='callisto'||id==='ganymede')return (hills+ground)*.66+craters(x,y,z,3300)+craters(x,y,z,740)+craters(x,y,z,83)
  if(isAdded(id)){
   if(id==='mars'){

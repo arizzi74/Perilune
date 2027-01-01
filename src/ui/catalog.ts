@@ -4,7 +4,8 @@ import {icon,fmt,dist,esc} from './icons'
 import {imperialBody,imperialBodies,imperialIds,isImperial,isImperialStar,isImperialRegion,worldOf} from '../imperium/orbits'
 import {gateMatches} from './heighliner-search'
 import {isPort,type PortId} from '../sim/heighliner'
-import {flightPicks,journeyTile,odysseyTile} from './flight-picks'
+import {searchSorties} from '../selene/flights'
+import {flightPicks,journeyTile,odysseyTile,sortieTile} from './flight-picks'
 import {matchingJourneys} from '../expedition/journey'
 import {searchOdyssey} from '../odyssey/catalog'
 import {featuredSystems,imperialMatches,searchKey as norm} from './map-imperium'
@@ -82,7 +83,7 @@ function searchResults(q:string,start=false){
  const all=query==='dune'||query==='imperium'
  const ids=all?imperialIds:scores.filter(x=>x.score<9).sort((a,b)=>a.score-b.score).map(x=>x.id)
  const trips=query.length>=2?matchingJourneys(q).trips.map(journeyTile):[]
- const chapters=query.length>=2?searchOdyssey(q).map(odysseyTile):[]
+ const chapters=query.length>=2?[...searchSorties(q).map(sortieTile),...searchOdyssey(q).map(odysseyTile)]:[]
  const options=trips.length||chapters.length?'<div class="eyebrow">Start a journey</div><div class="journey-match">'+chapters.join('')+trips.join('')+'</div>':''
  const first=ids[0]
  if(!ids.length)return options||cards([])

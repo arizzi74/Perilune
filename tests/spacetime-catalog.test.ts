@@ -64,7 +64,7 @@ test('every journey has a matching sourced entry in the public reference',()=>{
 test('flight chart opens all sixteen journeys in Pilot at their captured positions',()=>{
  const file=readFileSync(new URL('../public/spacetime-chart.pdf',import.meta.url),'latin1')
  assert.match(sources,/href="spacetime-chart\.pdf"/)
- const targets=[...file.matchAll(/\/URI \((https:\/\/iaiabox\.modo2\.org\/space\/\?spacetime=[^)]+)\)/g)]
+ const targets=[...file.matchAll(/\/URI\s*\((https:\/\/arizzi74\.github\.io\/perilune\/play\/\?spacetime=[^)]+)\)/g)]
  const routes=new Map<string,URLSearchParams>()
  for(const [,target] of targets){
   const params=new URL(target).searchParams

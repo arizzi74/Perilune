@@ -1,3 +1,4 @@
+import {portFrame} from '../selene/site'
 import {radioFrame} from '../expedition/deep/radio'
 import {ContactScene} from '../expedition/deep/contact'
 import {isContact} from '../expedition/deep/model'
@@ -398,19 +399,22 @@ export class View{
   const meeting=f.handover
   const pair=meeting?.other.spec
   const pairSpan=pair&&meeting?Math.max(s.spec.length,s.spec.beam,pair.length,pair.beam)*.72+.5*meeting.range:0
-  const span=pairSpan|| (carrier?777:s.station?100:span0+nearGround*((upper?120:99)-span0))
+  const port=f.guidance?.selene?.onFinal&&f.d.height<2600?portFrame(f.e.axes('moon')):undefined
+  const apron=port?smooth(f.d.height,20,325):0
+  const span=pairSpan|| (apron?99+382*apron:carrier?777:s.station?100:span0+nearGround*((upper?120:99)-span0))
   const range0=upper?85:Math.max(44,span0*2.35)
-  const lampRange=pairSpan?pairSpan*2.35:carrier?1450:s.station?125:range0+nearGround*(320-range0)
+  const lampRange=pairSpan?pairSpan*2.35:apron?320+730*apron:carrier?1450:s.station?125:range0+nearGround*(320-range0)
   if(shadow.camera.right!==span){
    Object.assign(shadow.camera,{near:2,far:lampRange*2+8,left:-span,right:span,top:span,bottom:-span})
    shadow.camera.updateProjectionMatrix()
-   shadow.bias=carrier?-.00023:-.00036+.000321*nearGround
+   shadow.bias=apron?-.000039:carrier?-.00023:-.00036+.000321*nearGround
    shadow.normalBias=pairSpan?clamp(.00071*pairSpan,.023,.69):carrier?.69:upper?.053-.021*nearGround:.025+.007*nearGround
    shadow.radius=1.6-.78*nearGround
   }
   if(meeting)this.key.target.position.copy(meeting.offset).multiplyScalar(.5).applyQuaternion(s.q)
   else if(s.station)this.key.target.position.fromArray(s.station.p).sub(s.p)
   else if(eva&&nearGround)this.key.target.position.copy(cam.position)
+  else if(port)this.key.target.position.copy(port.center).sub(s.p).addScaledVector(port.x,200*apron).multiplyScalar(apron)
   else this.key.target.position.setScalar(0)
   this.key.position.copy(this.sky.sun).multiplyScalar(lampRange).add(this.key.target.position)
   const area=regionOf(primary)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Flight} from '../sim/flight'
 import {seeded,TAU} from '../sim/math'
+import {VIPER_LAUNCH} from '../sim/viper'
 
 // CV-73. Stations are in metres, increasing from the bow toward the drives.
 // Each closed frame gives z, x, y, half beam, half height and corner setbacks.
@@ -86,6 +87,15 @@ function hullMaterial(){
         +vec3(.12,.49,1.61)/(1.+dot(blue,blue)*.057)
         +vec3(.69,1.44,2.56)/(1.+dot(mouth,mouth)*.043);
      totalEmissiveRadiance+=(diffuseColor.rgb+.074)*spill*(1.-smoothstep(49.,53.,abs(bay.x)));
+    }
+    vec3 tube=station-vec3(${catapultBack.toFixed(1)},${VIPER_LAUNCH.y.toFixed(2)},${VIPER_LAUNCH.z.toFixed(1)});
+    if(tube.x>=0.&&tube.x<${(VIPER_LAUNCH.mouthX-catapultBack).toFixed(1)}&&abs(tube.y)<2.3&&abs(tube.z)<3.62){
+     float gap=abs(mod(tube.x+0.07,3.3125)-1.65);
+     vec3 ceilingLamp=vec3(gap,tube.y-2.14,abs(tube.z)-1.64);
+     vec3 sillLamp=vec3(gap,tube.y+2.06,abs(tube.z)-1.89);
+     vec3 bounce=vec3(.13,.21,.33)+vec3(.94,1.42,2.)/(1.+dot(ceilingLamp,ceilingLamp)*1.8)
+               +vec3(.17,.55,1.1)/(1.+dot(sillLamp,sillLamp)*2.1);
+     totalEmissiveRadiance+=(diffuseColor.rgb+.034)*bounce;
     }
    `)
  }
@@ -546,6 +556,123 @@ function flightPod(yard:Yard,s:number){
  }
 }
 
+const catapultBack=VIPER_LAUNCH.startX-5
+const guideStations=25
+
+function flightCatapult({armor:m,lights:l}:Yard){
+ const {mouthX,y,z,innerWidth,innerHeight,wall}=VIPER_LAUNCH
+ const halfWidth=innerWidth/2,halfHeight=innerHeight/2,length=mouthX-catapultBack,center=(mouthX+catapultBack)/2
+ const deck=y-halfHeight,ceiling=y+halfHeight
+ // The plated liners meet the existing outboard armor just inside its face.
+ m.box(center-.024,deck-wall/2,z,length-.048,wall,innerWidth+2*wall,iron)
+ m.box(center-.024,ceiling+wall/2,z,length-.048,wall,innerWidth+2*wall,grey)
+ for(const side of signs){
+  const edge=z+side*halfWidth
+  m.box(center,y,edge+side*wall/2,length,innerHeight,wall,carbon)
+  m.box(center,deck+.11,z+side*.77,length,.22,.26,iron)
+  m.box(center,deck+.24,z+side*.77,length-.24,.075,.17,silver)
+  m.box(center,deck+.04,z+side*1.14,length,.08,.105,bronze)
+  m.box(center,deck+.28,edge-side*.07,length,.23,.14,grey)
+  m.box(center,ceiling-.31,edge-side*.06,length,.31,.12,iron)
+  for(let i=0;i<guideStations;i++){
+   const x=catapultBack+1.75+i*(length-3.5)/(guideStations-1)
+   m.box(x,deck-.11,edge+side*.24,.34,.44,.28,iron)
+   m.box(x,ceiling+.254,edge+side*.19,.40,.12,.20,alloy)
+   m.box(x,deck+.044,z+side*1.52,2.52,.087,.17,i%3?grey:bronze)
+   m.box(x,deck+.06,z+side*2.39,.59,.12,1.34,iron)
+   m.box(x-.93,deck+.065,z+side*2.55,.96,.13,1.11,grey)
+   m.box(x,deck+.019,z+side*2.89,2.75,.054,.037,i>guideStations-5?gold:alloy)
+   m.box(x,y-.68,edge-side*.039,2.92,1.54,.078,i%2?iron:grey)
+   m.box(x-.57,y-.52,edge-side*.09,1.35,.67,.085,carbon)
+   for(let j=0;j<4;j++)m.box(x-.98+j*.27,y-.52,edge-side*.14,.16,.50,.048,j%2?alloy:iron)
+   m.box(x+.96,y-.5,edge-side*.083,.43,1.22,.11,grey)
+   for(const offset of [-1.22,1.22]){
+    m.box(x+offset,y-.06,edge-side*.107,.09,.09,.071,silver)
+    m.box(x+offset,y-1.13,edge-side*.107,.09,.09,.071,silver)
+   }
+   m.box(x,ceiling+.015,z+side*1.94,.18,.07,2.72,iron)
+   m.box(x,ceiling-.027,z+side*1.64,1.64,.054,.45,carbon)
+   l.box(x,ceiling-.057,z+side*1.64,1.48,.018,.31,i%6===0?white:ice)
+  }
+  for(const x of [catapultBack+.42,mouthX-.34]){
+   m.box(x,y,edge+side*.23,.66,innerHeight+.43,.53,alloy)
+   m.box(x,y,edge+side*.49,.51,innerHeight+.32,.16,iron)
+   for(let i=0;i<6;i++){
+    const height=deck+.28+i*.74
+    m.box(x+.33,height,edge+side*.245,.035,.28,.44,i%2?iron:gold)
+   }
+   for(const [height,tint] of [[ceiling+.16,ice],[deck-.183,gold]]){
+    m.box(x,height,z+side*2.2,.65,.26,2.45,carbon)
+    l.box(x+.29,height,z+side*2.2,.10,.113,2.16,tint)
+   }
+  }
+ }
+ // Flush centerline stators alternate plated and exposed conductors.
+ for(let i=0;i<37;i++){
+  const x=catapultBack+1.39+i*(length-2.78)/36
+  m.box(x,deck+.044,z,1.73,.088,1.08,carbon)
+  for(const side of signs)m.box(x,deck+.101,z+side*.32,1.33,.038,.16,i%4?bronze:alloy)
+ }
+}
+
+function catapultShuttle(){
+ const batch=new Batch(),{y,z,innerHeight}=VIPER_LAUNCH,deck=y-innerHeight/2
+ batch.box(0,deck+.34,z,3.8,.31,1.94,iron)
+ batch.box(-.25,deck+.55,z,2.4,.15,1.61,carbon)
+ for(const side of signs){
+  batch.box(-.19,deck+.64,z+side*.62,1.87,.17,.27,bronze)
+  batch.box(-.61,deck+.98,z+side*.62,.99,.65,.31,alloy)
+  batch.box(.51,deck+.67,z+side*.44,1.1,.19,.56,iron)
+ }
+ const mesh=new T.Mesh(batch.geometry(),new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.52}))
+ mesh.name='Catapult shuttle';mesh.position.x=VIPER_LAUNCH.startX
+ mesh.castShadow=true;mesh.receiveShadow=true
+ return mesh
+}
+
+class CatapultGuide{
+ readonly mesh:T.InstancedMesh
+ private lastState=''
+ constructor(){
+  const {mouthX,y,z,innerWidth,innerHeight}=VIPER_LAUNCH
+  this.mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({toneMapped:false}),guideStations*4)
+  this.mesh.name='Sequenced catapult guide lights'
+  const dummy=new T.Object3D()
+  let index=0
+  for(let i=0;i<guideStations;i++){
+   const x=catapultBack+1.75+i*(mouthX-catapultBack-3.5)/(guideStations-1)
+   for(const side of signs){
+    dummy.position.set(x,y-innerHeight/2+.116,z+side*1.89)
+    dummy.scale.set(1.05,.035,.105);dummy.updateMatrix()
+    this.mesh.setMatrixAt(index++,dummy.matrix)
+    dummy.position.set(x,y+1.33,z+side*(innerWidth/2-.133))
+    dummy.scale.set(1.3,.14,.024);dummy.updateMatrix()
+    this.mesh.setMatrixAt(index++,dummy.matrix)
+   }
+  }
+  this.update(undefined,undefined,false,0)
+ }
+ update(progress:number|undefined,countdown:number|undefined,recovering:boolean,clock:number){
+  const {mouthX,startX,releaseX,readySeconds}=VIPER_LAUNCH
+  let state='idle',head=-10
+  if(countdown){state='armed';head=(1-countdown/readySeconds)*(guideStations-1)}
+  else if(progress!==undefined){state='launch';head=(startX+progress*(releaseX-startX)-catapultBack)/(mouthX-catapultBack)*(guideStations-1)}
+  else if(recovering){state='recover';head=(1-(clock%2.1)/2.1)*(guideStations-1)}
+  const interval=Math.floor(head*3)/3,key=state+interval
+  if(key===this.lastState)return
+  this.lastState=key
+  const base=new T.Color(state==='armed'?0xf19448:state==='recover'?0x74ffcc:0x5ca7ed)
+  const active=new T.Color(state==='armed'?0xffdda9:state==='recover'?0x9dffd8:0xbcecff)
+  const shade=new T.Color()
+  for(let i=0;i<guideStations;i++){
+   const light=Math.max(0,1-Math.abs(i-interval)/4.3)
+   shade.copy(base).lerp(active,light).multiplyScalar(.20+light*1.15)
+   for(let j=0;j<4;j++)this.mesh.setColorAt(i*4+j,shade)
+  }
+  this.mesh.instanceColor!.needsUpdate=true
+ }
+}
+
 function drive(yard:Yard,x:number,y:number,z:number,r:number){
  const {armor:m,lights:l,drives:d}=yard
  const steps=r>20?32:16
@@ -716,11 +843,15 @@ export class Battlestar{
  private readonly time=new T.Uniform(0)
  private readonly cores=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
  private readonly jets:T.Mesh
+ private readonly catapultGuide=new CatapultGuide()
+ private readonly catapultShuttle=catapultShuttle()
+ private shuttleClock=0
  private readonly motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
  constructor(){
   const yard:Yard={armor:new Batch(),lights:new Batch(),drives:new Batch(),halos:[],jets:[]}
   bow(yard);spine(yard)
   for(const s of signs){braces(yard,s);flightPod(yard,s)}
+  flightCatapult(yard)
   stern(yard)
   const hull=new T.Mesh(yard.armor.geometry(),this.armor)
   hull.name='Pressure hull, flight pods and armor'
@@ -733,7 +864,7 @@ export class Battlestar{
   this.jets=sprites(yard.jets.map(({p,r})=>({p,size:r,tint:ice})),true,this.power,this.time)
   this.jets.visible=false
   this.group.name='Fleet carrier CV-73'
-  this.group.add(hull,windows,engines,this.jets,sprites(yard.halos,false,this.power,this.time))
+  this.group.add(hull,windows,engines,this.jets,sprites(yard.halos,false,this.power,this.time),this.catapultGuide.mesh,this.catapultShuttle)
  }
  // Grazing views along the flight pod can be much more expensive than
  // viewing the entire ship. Match the planet's adaptive sampling budget.
@@ -744,10 +875,18 @@ export class Battlestar{
   diffuse.anisotropy=normal.anisotropy=target
   diffuse.needsUpdate=normal.needsUpdate=true
  }
- update(f:Pick<Flight,'s'|'clock'>){
-  const power=Math.sqrt(T.MathUtils.clamp(f.s.burn,0,1))
+ update(f:Pick<Flight,'s'|'clock'>&Partial<Pick<Flight,'carrier'|'jump'|'viperLaunchProgress'|'viperLaunchCountdown'|'viperReturning'>>){
+  const supporting=f.s.vehicle==='viper'&&f.carrier?.vehicle==='galactica'
+  const power=Math.sqrt(T.MathUtils.clamp(supporting?f.carrier!.burn:f.s.burn,0,1))
   this.power.value=power;this.time.value=this.motion?.matches?0:f.clock
   this.jets.visible=power>.003
   this.cores.color.setScalar(.32+1.15*power)
+  const progress=supporting?f.viperLaunchProgress:undefined,{startX,releaseX,mouthX}=VIPER_LAUNCH
+  this.catapultGuide.update(progress,supporting?f.viperLaunchCountdown:undefined,supporting&&!!f.viperReturning,this.time.value)
+  const shuttle=this.catapultShuttle.position,elapsed=f.clock-this.shuttleClock
+  if(progress!==undefined)shuttle.x=Math.min(mouthX-2,startX+(releaseX-startX)*progress)
+  else if(elapsed<0||!supporting)shuttle.x=startX
+  else shuttle.x=Math.max(startX,shuttle.x-22*Math.min(.25,elapsed))
+  this.shuttleClock=f.clock
  }
 }

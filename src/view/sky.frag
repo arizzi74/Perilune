@@ -1,6 +1,7 @@
 varying vec3 vRay;
 varying vec2 vScreen;
 uniform sampler2D milkyway;
+uniform float skyExposure;
 uniform vec3 sun;
 uniform float angle;
 uniform float sunVisible;
@@ -27,6 +28,7 @@ void main(){
  float dust=stars.r*.28+stars.g*.54+stars.b*.18;
  vec3 bg=vec3(.004,.009,.021)+max(vec3(0.),stars-.041)*vec3(.28,.39,.62);
  bg+=smoothstep(.07,.34,dust)*vec3(.008,.010,.018);
+ bg*=skyExposure;
  // Optical magnification resolves the disk independently of distance.
  // Keep its angular radius physical and scale the glare to the field.
  float optics=clamp(2.*uSize.y,.00001,1.);

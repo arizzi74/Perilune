@@ -11,7 +11,7 @@ import {chapters,chapterNumber,families,extraAxis} from '../src/expedition/space
 
 const path=process.env.QA_DIR||'checks/portraits-spacetime'
 const filename='public/spacetime-chart.pdf'
-const home='https://iaiabox.modo2.org/space/'
+const home='https://arizzi74.github.io/perilune/play/'
 const font=async name=>(await readFile('node_modules/@fontsource-variable/'+name+'/files/'+name+'-latin-wght-normal.woff2')).toString('base64')
 const icon=await readFile('public/mark.svg','utf8')
 const arrow='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M5 5h10v10"/></svg>'

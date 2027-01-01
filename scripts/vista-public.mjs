@@ -15,7 +15,7 @@ const menu=()=>tap('[data-action="expedition"]')
 const api=[]
 try{
  p.setDefaultTimeout(155000)
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url())})
  await p.goto(base+'?vista=halo',{waitUntil:'domcontentloaded'})
  await p.locator('#boot').waitFor({state:'detached'})
  const planets={halo:'Shaisyn d',rim:'Zeotor d',finisio:'Finisio d',bulge:'Zeisdia e'}
@@ -40,10 +40,10 @@ try{
  }
  await menu()
  await shot(path+'-explore')
- const film=p.locator('.ex-opening a')
- assert.equal(new URL(await film.getAttribute('href'),base).pathname,'/space/tour.html')
+ const film=p.locator('.ex-opening a'),tour=new URL('tour.html',base).pathname
+ assert.equal(new URL(await film.getAttribute('href'),base).pathname,tour)
  const [popup]=await Promise.all([p.waitForEvent('popup'),tap('.ex-opening a')])
- assert.equal(new URL(popup.url()).pathname,'/space/tour.html')
+ assert.equal(new URL(popup.url()).pathname,tour)
  await popup.locator('video').waitFor({state:'attached'})
  await popup.close()
  await tap('[data-ex="close"]')

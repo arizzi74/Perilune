@@ -236,7 +236,14 @@ export class Expedition{
  private flyJourney(id:string){
   const j=journeyFor(id),chapter=odysseyFor(id)
   const c=this.controls,{f,hud}=c,rig=hud.view.rig
-  if(chapter){
+  if(id==='moonbase'||id==='viper'){
+   const links=f.liners.links
+   this.restart(()=>{
+    if(id==='moonbase')f.startSelene()
+    else{f.reset('earth','galactica');f.launchViper()}
+    f.liners.links=links
+   })
+  }else if(chapter){
    const links=f.liners.links
    this.restart(()=>{
     if(chapter.id==='europa-dawn')stageEuropa(f,f.s.vehicle)

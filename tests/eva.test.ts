@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {deckPoint,Deck,Look,Suit,Walk,eyeHeight,hatch,jetReserve,projectHull,surfaceRange,tetherLimit} from '../src/expedition/eva/motion'
+import {deckPoint,Deck,Look,Suit,Walk,eyeHeight,hatch,hatchNormal,jetReserve,projectHull,surfaceRange,tetherLimit} from '../src/expedition/eva/motion'
+import {socket} from '../src/expedition/eva/equipment'
+import {evaShipRadius} from '../src/expedition/eva/variant-hulls'
 import {v} from '../src/sim/math'
 import {vehicleIds} from '../src/sim/vehicles'
 
@@ -78,6 +80,34 @@ test('surface walking tracks the rendered terrain and obeys local gravity',()=>{
  assert.ok(!s.airborne)
  s.surface(20,{...coast,direction:v(1)},floor,'pl01')
  assert.ok(Math.hypot(s.p.x,s.p.z)<=floor.range+.001)
+})
+test('Selene EVA uses its radial pressure hull and cannot cross the landing gear footprint',()=>{
+ const rad=v(0,0,3.57)
+ projectHull(rad,'pl01',.49,true)
+ assert.ok(Math.hypot(rad.x,rad.y)>5.2)
+ const original=v(0,0,3.57)
+ projectHull(original,'pl01',.49)
+ assert.ok(original.y<3)
+ assert.ok(hatch('pl01',true).x>3)
+ assert.equal(hatch('pl01').x,0)
+ assert.deepEqual(hatchNormal('pl01',true).toArray(),[1,0,0])
+ assert.ok(socket('pl01',2,false,true).x>4.5)
+ const suit=new Suit(),p=v(9,eyeHeight,0)
+ const floor={height:()=>0,collide:()=>{},gravity:1.62,water:false,centre:v(),range:25}
+ suit.reset(p,p,'pl01',true,true)
+ suit.surface(4,{...coast,direction:v(-1)},floor,'pl01')
+ assert.ok(suit.p.x>=evaShipRadius('pl01',true)-1e-8)
+})
+test('Viper EVA boards from the canopy side and clears wing and exhaust hardware',()=>{
+ assert.ok(hatch('viper').x>.8&&hatch('viper').z<0)
+ assert.deepEqual(hatchNormal('viper').toArray(),[1,0,0])
+ const wing=v(2.5,-.35,2.7)
+ projectHull(wing,'viper',.49)
+ assert.ok(Math.abs(wing.y+.35)>.46)
+ const aft=v(.91,-.165,4.87)
+ projectHull(aft,'viper',.49)
+ assert.ok(Math.hypot(aft.x-.91,aft.y+.165)>=1.05)
+ for(let i=0;i<6;i++)assert.ok(socket('viper',i).toArray().every(Number.isFinite))
 })
 import {Airlock} from '../src/expedition/eva/airlock'
 test('a pressure door closes completely before pressure changes and the other opens',()=>{

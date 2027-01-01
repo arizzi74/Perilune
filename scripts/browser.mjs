@@ -3,7 +3,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 export async function pilot({width=1280,height=720,pixelRatio=1,touch=false,quality='auto',local=false,hardware=false}={}){
- const base=local?'http://127.0.0.1:5178/space/':process.env.TEST_BASE||'https://iaiabox.modo2.org/space/'
+ const url=new URL(local?'http://127.0.0.1:5178/space/':process.env.TEST_BASE||'https://arizzi74.github.io/perilune/play/')
+ if(url.username||url.password)throw Error('Use a browser test URL without embedded credentials')
+ url.pathname=url.pathname.replace(/\/?$/,'/')
+ const base=url.href
  const exec=process.env.CHROMIUM||[chromium.executablePath(),process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux-arm64/chrome'].find(s=>fs.existsSync(s))
  const args=hardware?[]:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']
  if(!hardware&&process.env.OPTICS==='ultra')args.push('--enable-unsafe-webgpu','--enable-features=Vulkan,WebGPUService','--use-vulkan=swiftshader')

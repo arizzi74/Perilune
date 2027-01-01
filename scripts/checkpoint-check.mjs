@@ -13,7 +13,7 @@ const ready=page=>page.locator('#boot').waitFor({state:'detached',timeout:180000
 // runs against the production game with no access to the simulator state.
 async function prepare(q){
  q.setDefaultTimeout(180000)
- q.on('request',r=>{if(r.url().includes('/space/api/'))calls.push(r.method()+' '+r.url())})
+ q.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))calls.push(r.method()+' '+r.url())})
  if(local)await q.addInitScript(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='animate'?0:raf(fn)})
 }
 try{

@@ -11,7 +11,7 @@ const files={}
 const warnings=[]
 const media=[]
 try{
- const route=local?'**/space/src/main.ts*':'**/space/assets/index-*.js'
+ const route=local?'**/space/src/main.ts*':new URL('assets/index-*.js',base).href
  p.on('request',r=>{
   const name=new URL(r.url()).pathname
   if(name.endsWith('.mp4')||name.endsWith('.pdf')||name.includes('/voice/')||name.endsWith('/basins.webp'))media.push(name)
@@ -35,7 +35,7 @@ try{
   })
   assert.ok(result.ok)
   assert.equal(result.status,'Loading simulator')
-  assert.deepEqual(result.hrefs.slice(1),['/space/tour.html','/space/pilot-guide.pdf'])
+  assert.deepEqual(result.hrefs.slice(1),['tour.html','pilot-guide.pdf'].map(file=>new URL(file,base).pathname))
   if(w!==320)await shot(path+'-'+w)
  }
  log('Startup HTML visible ahead of module execution')
@@ -53,7 +53,7 @@ try{
  await nojs.goto(base)
  const message=nojs.locator('#boot noscript p').first()
  assert.ok(await message.isVisible())
- assert.match(await message.innerText(),/Enable JavaScript and WebGL 2 to fly/)
+ assert.match(await message.innerText(),/Enable JavaScript.*WebGL 2 to fly/)
  assert.equal(await nojs.locator('noscript a').count(),2)
  await nojs.screenshot({path:'checks/'+path+'-nojs.png'})
  await nojs.close()
@@ -63,7 +63,7 @@ try{
  await lost.locator('#display-error').waitFor({timeout:60000})
  assert.match(await lost.locator('#display-error').innerText(),/WebGL 2 is unavailable/)
  assert.ok(await lost.locator('#display-error button').isVisible())
- assert.equal(await lost.locator('#display-error a').first().getAttribute('href'),'/space/tour.html')
+ assert.equal(await lost.locator('#display-error a').first().evaluate(a=>a.href),new URL('tour.html',base).href)
  await lost.screenshot({path:'checks/'+path+'-no-webgl.png'})
  assert.deepEqual(errors,[])
  log('PASS first paint, four viewport sizes, no JavaScript and no WebGL fallback')

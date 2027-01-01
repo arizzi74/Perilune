@@ -401,6 +401,7 @@ export class Panels{
     ${tooLarge?'':ship?paragraph(note)+(f.d.id==='earth'?(relaunchButton(f)||act('scenario','Start a new flight','Orbit','primary expand')):'<div id="forecast" aria-live="polite"></div>'+act('launch','Launch into orbit','ArrowUpFromLine','primary expand')):`
     ${propulsionPicker(f,course)}
     <div class="maneuvers">${option('orbit','Orbit','Orbit')}${isHole(id)?act('horizon/'+id,'Enter horizon','ArrowDownToLine',''):!canLandVehicle(f.s.vehicle,air)||giantRestricted?'':imperial||isFrontier(id)?option('land',id==='miller'?'Splash down':'Land','ArrowDownToLine'):air?option('entry',isGiant(id)||id==='earth'?'Entry':'Entry & landing','Flame'):canLand(id)?option('land','Land','ArrowDownToLine'):''}</div>
+    ${id==='moon'&&f.s.vehicle==='pl01'&&!f.s.onGround?act('land-selene',f.d.id==='moon'?'Land at Selene · Pad 10B':'Jump & land at Selene · 10B','ArrowDownToLine','secondary expand'):''}
     ${metric?`<div class="${distant&&method==='conventional'?'alt-only':'orbit-fields'}"><label class="orbit-height"><span>${metricLabel}</span>
       <div><input id="altitude" type="number" inputmode="decimal" min="${min}" max="${max}" step="any" value="${targetValue}" aria-label="${isMassiveHole(id)?'Orbit radius in Schwarzschild radii':'Orbit altitude in kilometers'}"><em>${isMassiveHole(id)?'Rₛ':'km'}</em></div></label>
       ${method!=='conventional'||!distant?'<label class="orbit-height"><span>Inclination</span><div><input id="inclination" type="number" inputmode="decimal" min="0" max="180" step="any" placeholder="Auto" value="'+(this.inc??'')+'" aria-label="Inclination in degrees"><em>°</em></div></label>':''}</div>`:''}
@@ -547,7 +548,8 @@ export class Panels{
    case 'craft':return group(f.s.spec.name+' · Vehicle systems')+(this.mission()?'':boardLink(f))+driveControls(f)+row('eva',f.s.vehicle==='galactica'?'Visit observation deck':'Open airlock','Suit up for an excursion','Footprints')+row('expedition/crew','Crew systems','Manage resources and repair damage','HeartPulse')+carrierControls(f,false,hud.dockingMode)+row('attitude','Attitude control',f.ap?'Under autopilot':modeNames[f.s.control],'Crosshair')+
     (f.s.vehicle==='aurora'?info('Sublight drive','Hydrogen fusion torch')+info('Drive heat',fmt(100*f.s.driveHeat,0)+'%')+
      paragraph('Radiators cool the drive while coasting. Sustained high thrust heats the coolant and automatically limits engine output.'):
-     f.s.vehicle==='galactica'?paragraph('The carrier is designed for orbit. Its mass includes one PL-01 lander.'):
+     f.s.vehicle==='galactica'?paragraph('The carrier is designed for orbit. Galactica carries a Viper and a PL-01. Aurora carries a PL-01.'):
+     f.s.vehicle==='viper'?switcher('gear','Recovery skids',f.s.gearDown)+paragraph('Rotation and velocity are independent. Release thrust to coast. Use Free rotation to tumble, then Hold to damp rotation with the jets. Recovery assist operates near Galactica with throttle at zero.'):
      f.s.vehicle==='lyra'?info('Sublight drive','Magnetic plasma nozzle')+paragraph('The field sails deploy during dimensional jumps. Keep Lyra above the atmosphere.'):
      !canLandVehicle(f.s.vehicle,!!f.d.b.atmos)?paragraph(canLandVehicle(f.s.vehicle)?'Land on airless worlds only.':'This spacecraft is configured for orbital operations.'):
      f.s.descent?paragraph('Ascent stage. The landing gear stayed on the Moon.'):

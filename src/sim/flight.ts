@@ -1,3 +1,4 @@
+import {onPad,SeleneApproach,stageFinal} from '../selene/approach'
 import {validOdyssey,type Odyssey} from '../odyssey/state'
 import {jovianParkingKm,lunarParking,approachParking,networkPort,lunarRoute,parkAtJupiter,routeConstraint,viaEarth,viaJupiter} from './propulsion'
 import {Tender} from './tender'
@@ -23,6 +24,7 @@ import {VehicleId,vehicles,isDuneVehicle,hasDedicatedDrive,hullTide,canLandVehic
 import {bellyAttitude,prepareStarshipEntry,tileExposure} from './starship'
 import {vehicleClearance,carrierStepLimit,coastCarrier,parkingAltitude,unsafeDeployment,undock,dock,portPosition,relativeCarrier,rendezvousPoint,unsafeCarrierArrival} from './carrier'
 import {carrierImpact,collisionIn} from './carrier-collision'
+import {VIPER_LAUNCH,viperRailPose,viperRailProgress,viperRecoveryAttitude,viperRecoveryGate,viperRecoveryPosition,viperReturnGate,viperReturnJets} from './viper'
 import {Instruments,aero,instruments,flightVelocity} from './telemetry'
 import {heightAt,millerSeaRate,incomingCrestDirection,millerSeaNormal} from './terrain'
 import {liftValid} from '../imperium/lift'
@@ -128,6 +130,10 @@ export class Flight{
  arrakisSite:DistrictId='shield'
  carrier?:Craft
  private docked?:Craft
+ private berthedViper?:Craft
+ private viperRail?:number
+ viperReturning=false
+ private viperJets=v()
  private sweep={start:v(),end:v(),attitude:new Q()}
  d:Instruments
  target:Id='moon'
@@ -137,7 +143,7 @@ export class Flight{
  jetDemand=v()
  // The input stick stays neutral under guidance. Render and sonify the
  // thruster demand actually applied in the ship’s local frame.
- get translationDemand(){return this.guidance?.rendezvous?.nozzles??this.translation}
+ get translationDemand(){return this.viperReturning?this.viperJets:this.guidance?.rendezvous?.nozzles??this.translation}
  paused=false
  autoTime=true
  rate=1
@@ -176,18 +182,27 @@ export class Flight{
   const port=this.port
   const squall=port?.landed&&port.lighting==='storm'?
    {at:port.stormClock,origin:nearestDistrict(port.id,port.stormX).id}:undefined
-  return {ephemeris:this.e.snapshot(),...(this.odyssey?{odyssey:{...this.odyssey}}:{}),...pack(this.s),...(port?.lift?{freight:port.lift.save()}:{}),...(squall?{squall}:{}),...(this.arrakisSite!=='shield'?{arrakisSite:this.arrakisSite}:{}),linerLinks:{...this.liners.links},...(this.gateTarget?{linerTarget:this.gateTarget}:{}),carrier:this.carrier&&pack(this.carrier),
-   docked:this.docked&&pack(this.docked),scenario:this.scenario,target:this.target,began:this.began,shipTime:this.shipTime,clockLag:this.clockLag}
+  return {ephemeris:this.e.snapshot(),...(this.seleneLander&&this.s.vehicle==='pl01'?{seleneLander:true}:{}),...(this.odyssey?{odyssey:{...this.odyssey}}:{}),...pack(this.s),...(port?.lift?{freight:port.lift.save()}:{}),...(squall?{squall}:{}),...(this.arrakisSite!=='shield'?{arrakisSite:this.arrakisSite}:{}),linerLinks:{...this.liners.links},...(this.gateTarget?{linerTarget:this.gateTarget}:{}),carrier:this.carrier&&pack(this.carrier),
+   docked:this.docked&&pack(this.docked),...(this.berthedViper?{berthedViper:pack(this.berthedViper)}:{}),
+   ...(this.viperRail!==undefined?{viperRail:this.viperRail}:{}),scenario:this.scenario,target:this.target,began:this.began,shipTime:this.shipTime,clockLag:this.clockLag}
  }
  // Restore only the simulation state. UI callbacks and the live flight
  // identity must survive, and a restored coast starts paused.
  resumeSnapshot(state:Snapshot){
+  if(state.seleneLander!==undefined&&(state.seleneLander!==true||state.body.vehicle!=='pl01'))return false
   if(state.odyssey!==undefined&&!validOdyssey(state.odyssey,state.ephemeris.time))return false
   if(state.linerTarget!==undefined&&(!isPort(state.linerTarget)||state.linerTarget!==state.target))return false
   if(state.linerLinks!==undefined&&!readLinks(state.linerLinks))return false
   if(state.body.onGround&&vacuumHull(state.body.vehicle))return false
   if(!validDrive(state.body.vehicle,state.body.fieldLevel??0))return false
   const next=Flight.branch(state)
+  if(state.viperRail!==undefined){
+   const {carrier:c,s,viperRail:age}=next
+   if(c?.vehicle!=='galactica'||s.vehicle!=='viper'||s.primary!==c.primary||age===undefined||
+    !Number.isFinite(age)||age<0||age>=VIPER_LAUNCH.seconds||s.gearDown||s.throttle||s.omega.lengthSq())return false
+   const pose=viperRailPose(c,age)
+   if(s.p.distanceTo(pose.p)>.005||s.u.distanceTo(pose.u)>.005||s.q.angleTo(pose.q)>.0001)return false
+  }
   if(!next.s.spec||next.s.destroyed||!Number.isFinite(next.d.height+next.d.speed+next.s.prop+next.elapsed)||
    next.s.prop<0||next.s.prop>next.s.spec.propellant||Math.abs(1-next.s.q.length())>.001||next.d.r<=0)return false
   // A parked craft below the Ix landing circle needs an elevator at the
@@ -198,7 +213,9 @@ export class Flight{
   this.reset('earth',next.s.vehicle)
   this.e=next.e;this.s=next.s;this.d=next.d;this.target=next.target;this.scenario=next.scenario;this.began=next.began;this.liners=next.liners
   this.carrier=next.carrier;this.docked=next.docked
+  this.berthedViper=next.berthedViper;this.viperRail=next.viperRail
   this.shipTime=next.shipTime;this.clockLag=next.clockLag
+  this.seleneLander=next.seleneLander
   this.odyssey=next.odyssey
   this.arrakisSite=next.arrakisSite
   this.reference.copy(this.d.n);this.paused=true;this.s.throttle=0
@@ -209,7 +226,7 @@ export class Flight{
   return true
  }
  static branch(state:Snapshot){
-  for(const key of [state.body.primary,state.target,state.carrier?.body.primary,state.docked?.body.primary]){
+  for(const key of [state.body.primary,state.target,state.carrier?.body.primary,state.docked?.body.primary,state.berthedViper?.body.primary]){
    if(key)ensureGalaxyBody(key)
   }
   const f=new Flight()
@@ -219,9 +236,12 @@ export class Flight{
   f.liners.links=readLinks(state.linerLinks)??f.liners.links
   if(isPort(state.linerTarget)&&state.linerTarget===state.target)f.liners.target=f.liners.beacon=state.linerTarget
   f.s=unpack(state)
+  f.seleneLander=!!state.seleneLander
   f.arrakisSite=districtFor('arrakis',state.arrakisSite).id
   f.carrier=state.carrier&&unpack(state.carrier)
   f.docked=state.docked&&unpack(state.docked)
+  f.berthedViper=state.berthedViper&&unpack(state.berthedViper)
+  f.viperRail=state.viperRail
   f.scenario=state.scenario;f.target=state.target;f.began=state.began
   f.shipTime=state.shipTime??f.elapsed;f.clockLag=state.clockLag??0
   f.d=instruments(f.s,f.e)
@@ -237,6 +257,7 @@ export class Flight{
  get tender(){return this.guidance?.tender}
  get handover(){return this.guidance?.handover}
  get hasBerthedShip(){return !!this.docked}
+ get hasBerthedViper(){return this.s.vehicle==='galactica'||this.carrier?.vehicle==='galactica'&&this.s.vehicle!=='viper'}
  get gateTarget(){return this.liners.target===this.target?this.liners.target:undefined}
  get targetName(){return B[this.target].name+(this.gateTarget?' Heighliner':'')}
  targetVector(){
@@ -261,6 +282,7 @@ export class Flight{
  get phase(){
   if(this.tesseract)return 'Tesseract'
   if(this.s.destroyed)return 'Signal lost'
+  if(this.viperRail!==undefined)return 'Catapult launch'
   if(this.handover)return 'Crew transfer'
   if(this.tender)return 'Refuelling'
   if(this.guidance?.cruise)return 'Warp'
@@ -287,6 +309,7 @@ export class Flight{
  }
  reset(scenario:Scenario='earth',vehicle:VehicleId=this.s.vehicle,epoch=0){
   this.odyssey=undefined
+  this.seleneLander=false
   this.port=undefined;this.sandStart=undefined
   this.arrakisSite='shield'
   this.liners=new Liners()
@@ -296,7 +319,8 @@ export class Flight{
   const generatedProbe=galaxyStorm(scenario)
   if(scenario.startsWith('mw')&&!generatedProbe&&!ensureGalaxyBody(scenario))scenario='earth'
   const selected=vehicleForScenario(scenario,vehicle)
-  this.carrier=undefined;this.docked=undefined
+  this.carrier=undefined;this.docked=undefined;this.berthedViper=undefined;this.viperRail=undefined
+  this.viperReturning=false;this.viperJets.setScalar(0)
   this.scenario=scenario;this.began=scenario==='jupiter'?TRANSIT_START:0;this.clock=0;this.shipTime=0;this.clockLag=0;this.paused=false;this.autoTime=true;this.rate=1;this.actualRate=1
   this.startCount++;this.s=new Craft(selected);this.e=new Ephemeris();this.guidance=undefined;this.pending=undefined;this.jump=undefined
   this.record=new EntryRecord()
@@ -369,6 +393,36 @@ export class Flight{
   if(selected!==vehicle)this.note(probe||scenario.endsWith('entry')?
    vehicles[vehicle].name+' cannot fly this entry preset. Started in the PL-01.':
    'This orbit is too close for '+vehicles[vehicle].name+'. Started in the PL-01.')
+ }
+ seleneLander=false
+ startSelene(){
+  this.reset('moon','pl01')
+  stageFinal(this)
+  return this.landAtSelene()
+ }
+ landAtSelene(){
+  const {s,d,e}=this
+  if(s.vehicle!=='pl01')return this.note('Use the PL-01 lunar lander to approach pad 10B.','warn')
+  if(s.destroyed||s.onGround||this.port||this.jump||this.plunge||s.station||s.rescue||s.sortie||this.inLiner||this.carrier||
+     this.liners.pilot||avionicsDown(s)||!s.deep&&d.alt<d.b.atmos)return this.note('Selene requires a free flight in space.','warn')
+  const joinAt=SeleneApproach.acquire(s,d,e)
+  const descent=new SeleneApproach(joinAt)
+  if(s.prop<(joinAt!==undefined?9500:28500))return this.note('Refuel before the approach to Selene.','warn')
+  if(s.primary==='moon'){
+   const g=new Guidance('land','moon',0)
+   g.selene=descent;g.enter(s,d,e)
+   if(g.error)return this.note(g.error,'warn')
+   this.cancel(true);this.guidance=g;this.target='moon'
+   this.liners.arrived=this.liners.beacon=this.liners.target=undefined
+   this.paused=false;this.result='';this.lastStatus=''
+  }else{
+   const response=this.navigate('warp','moon',100,0)
+   if(!this.jump||!this.guidance)return response
+   this.guidance.mode='land'
+   this.guidance.selene=descent
+  }
+  this.seleneLander=true;s.shieldOpen=false
+  return this.note('Selene Terminal · Cleared to land on 10B','good')
  }
  rebaseOrbit(){
   this.d=instruments(this.s,this.e)
@@ -572,6 +626,7 @@ export class Flight{
  get carrierSpeed(){return relativeCarrier(this.carrier,this.s,this.e,true)}
  get carrierPortDistance(){
   const c=this.carrier
+  if(this.s.vehicle==='viper')return this.viperRecoveryDistance
   return c&&c.primary===this.s.primary?portPosition(c).distanceTo(this.s.p):Infinity
  }
  private get dockingBlocked(){
@@ -582,7 +637,7 @@ export class Flight{
   if(s.destroyed||this.plunge)return 'Start a new flight.'
   if(this.ap||this.jump||this.lap||s.onGround||s.throttle||this.axes.lengthSq()||this.translation.lengthSq())
    return 'Coast in orbit with engines and guidance off.'
-  if(s.omega.length()>.0001)return 'Stabilize rotation first.'
+  if(s.omega.length()>(s.vehicle==='viper'?.04:.0001))return 'Stabilize rotation first.'
   return ''
  }
  get landerUnavailable(){
@@ -682,6 +737,77 @@ export class Flight{
   this.board(c)
   return this.note('PL-01 recovered · Aboard '+carrierName(c.vehicle),'good')
  }
+ get viperLaunchProgress(){return this.viperRail===undefined?undefined:viperRailProgress(this.viperRail)}
+ get viperLaunchCountdown(){return this.viperRail===undefined?undefined:Math.max(0,VIPER_LAUNCH.readySeconds-this.viperRail)}
+ get viperLaunchUnavailable(){
+  if(this.s.vehicle!=='galactica')return 'Launch the Viper from Battlestar Galactica.'
+  return this.dockingBlocked||unsafeDeployment(this.s,this.d,'Viper')
+ }
+ get canLaunchViper(){return !this.viperLaunchUnavailable}
+ launchViper(){
+  const why=this.viperLaunchUnavailable
+  if(why)return this.note(why,'warn')
+  const carrier=this.s,ship=this.berthedViper??new Craft('viper')
+  const {p,u,q}=viperRailPose(carrier,0)
+  ship.place(carrier.primary,p,u,q)
+  ship.control='hold';ship.gearDown=false;ship.gear=0;ship.load=0
+  carrier.payloadDelta-=ship.mass
+  carrier.control='hold';carrier.burn=0;carrier.omega.setScalar(0)
+  this.carrier=carrier;this.berthedViper=undefined
+  this.viperRail=0;this.paused=false
+  this.board(ship)
+  return this.note('Viper ready · Starboard catapult','good')
+ }
+ get viperRecoveryDistance(){
+  const c=this.carrier
+  return c?.vehicle==='galactica'&&c.primary===this.s.primary?viperRecoveryPosition(c).distanceTo(this.s.p):Infinity
+ }
+ get viperRecoveryUnavailable(){
+  const {s,carrier:c}=this
+  if(s.vehicle!=='viper'||c?.vehicle!=='galactica'||c.destroyed)return 'No Galactica recovery pod in this flight.'
+  if(this.viperRail!==undefined)return 'Wait for catapult release.'
+  return this.dockingBlocked||viperRecoveryGate(c,s)
+ }
+ get canRecoverViper(){return !this.viperRecoveryUnavailable}
+ recoverViper(){
+  const why=this.viperRecoveryUnavailable
+  if(why)return this.note(why,'warn')
+  const carrier=this.carrier!
+  this.cancelViperReturn(true)
+  dock(carrier,this.s)
+  this.berthedViper=this.s;this.carrier=undefined
+  this.board(carrier)
+  return this.note('Viper recovered · Aboard Galactica','good')
+ }
+ setViperGear(down:boolean){
+  const {s}=this
+  if(s.vehicle!=='viper'||this.viperRail!==undefined||s.destroyed||this.jump)return
+  if(!down)this.cancelViperReturn(true)
+  s.gearDown=down
+  return this.note(down?'Recovery gear lowering':'Recovery gear retracting')
+ }
+ get viperReturnUnavailable(){
+  const {s,carrier:c}=this
+  if(s.vehicle!=='viper'||c?.vehicle!=='galactica'||c.destroyed)return 'No Galactica recovery pod in this flight.'
+  if(this.viperRail!==undefined)return 'Wait for catapult release.'
+  if(this.ap||this.jump||this.plunge||s.destroyed||s.throttle||this.axes.lengthSq()||this.translation.lengthSq())
+   return 'Coast with engines and guidance off to begin recovery.'
+  return viperReturnGate(c,s)
+ }
+ get canReturnViper(){return !this.viperReturnUnavailable&&!this.viperReturning}
+ returnViper(){
+  if(this.viperReturning)return 'Viper recovery assist is active.'
+  const why=this.viperReturnUnavailable
+  if(why)return this.note(why,'warn')
+  this.viperReturning=true;this.s.gearDown=true;this.s.control='hold';this.paused=false
+  this.setTimeAuto()
+  return this.note('Recovery assist · Manoeuvring to the starboard pod','good')
+ }
+ cancelViperReturn(quiet=false){
+  if(!this.viperReturning)return
+  this.viperReturning=false;this.viperJets.setScalar(0)
+  if(!quiet)return this.note('Recovery assist off · Manual control')
+ }
  // Speed up the physical orbit for one period. The current model uses
  // Schwarzschild coordinate time, for which circular Ω² = GM/r³.
  watchOrbit(){
@@ -736,6 +862,7 @@ export class Flight{
  cancel(quiet=false){
   if(this.falling)return this.note('Free fall is one-way. Choose a new flight to restart.','warn')
   this.plunge=undefined
+  this.cancelViperReturn(true)
   const was=this.ap||this.jump
   this.liners.pilot?.stop()
   this.port?.hold()
@@ -753,6 +880,8 @@ export class Flight{
   if(this.s.rescue)return this.note('Hold attitude during a rescue drill.','warn')
   if(this.plunge)return this.note('Free fall uses camera controls.','warn')
   if(this.jump)return 'Wait for the jump to finish.'
+  if(this.viperRail!==undefined)return 'Wait for catapult release.'
+  this.cancelViperReturn(true)
   if(this.ap)this.cancel(true)
   this.s.control=mode
   return this.note('Attitude · '+(mode==='free'?'Free rotation':mode))
@@ -783,7 +912,8 @@ export class Flight{
   return this.note(driveName(s.vehicle,level)+(level?' · '+driveMarks[level]:' engines')+' ready')
  }
  setThrottle(amount:number){
-  if(this.jump||this.plunge||this.s.destroyed||this.s.station?.docked||this.s.rescue)return
+  if(this.jump||this.plunge||this.s.destroyed||this.s.station?.docked||this.s.rescue||this.viperRail!==undefined)return
+  if(amount>0)this.cancelViperReturn(true)
   if(this.port){this.port.power(amount);this.s.throttle=this.port.speed;return}
   if(this.liners.pilot)this.liners.pilot.auto=false
   else if(this.ap)this.cancel(true)
@@ -794,6 +924,7 @@ export class Flight{
  // A launch or powered rendezvous can have one queued continuation, which
  // is dropped on any manual intervention, fault or change of ship.
  route(course:Course):string{
+  if(this.viperRail!==undefined)return this.note('Wait for catapult release.','warn')
   const {s}=this,{target,km,inc,mode,propulsion,vehicle,factor}=course
   if(!propulsion)return this.navigate(mode,target,km,inc,undefined,factor)
   if(target.startsWith('mw')&&!ensureGalaxyBody(target))return this.note('Unknown Milky Way destination.','warn')
@@ -872,6 +1003,7 @@ export class Flight{
   const {s,e,d}=this
   const dest=B[target]
   const reject=(why:string)=>this.note(why,'warn')
+  if(this.viperRail!==undefined)return reject('Wait for catapult release.')
   const gate=gateMission(mode)
   if(gate){
    if(!isPort(target))return reject('No Heighliner at '+dest.name+'.')
@@ -958,7 +1090,7 @@ export class Flight{
   const blockedDeparture=warp&&this.jumpBlocked(foldDuration(point?.deep?point.factor:endpoint?undefined:factor)*.554)
   if(blockedDeparture)return reject(blockedDeparture)
   const jump=warp?new Jump(s,e,target,alt,inc,endpoint,factor,mode==='warp'||mode==='orbit'):undefined
-  if(jump&&this.carrier&&unsafeCarrierArrival(this.carrier,e,jump))
+  if(jump&&this.carrier&&unsafeCarrierArrival(this.carrier,e,jump,s.vehicle))
    return reject('Jump arrival intersects '+carrierName(this.carrier!.vehicle)+'. Choose a clear point or use rendezvous.')
   const leaving=mode==='launch'||s.onGround&&mode==='orbit'
   const marginalLanding=starshipReturn?s.deltaV<(mode==='return'?2400:1200):poweredLanding&&checkPoweredDescent(target,s.deltaV)
@@ -1059,6 +1191,8 @@ export class Flight{
  private suggestRate(){
   const {s,d,guidance:g}=this
   if(this.liners.pilot||this.port)return 1
+  if(this.viperRail!==undefined)return 1
+  if(this.viperReturning)return this.viperRecoveryDistance<80?1:this.autoTime?5:Math.min(5,this.rate)
   if(s.services?.enabled&&s.services.danger>0)return 1
   if(this.jump||this.axes.lengthSq()||this.translation.lengthSq())return 1
   if(g?.handover||g?.tender)return this.autoTime?8:Math.min(this.rate,12)
@@ -1203,6 +1337,7 @@ export class Flight{
   }
   if((this.axes.lengthSq()>0||this.translation.lengthSq()>0)&&!this.s.onGround){
    if(this.ap)this.cancel()
+   this.cancelViperReturn(true)
    this.lap=undefined
    if(this.axes.lengthSq()&&this.s.control!=='free')this.s.control='hold'
    this.rate=1
@@ -1241,29 +1376,71 @@ export class Flight{
    sweep.start.subVectors(s.p,c.p)
    sweep.attitude.copy(s.q)
   }
-  this.step(dt)
-  this.advanceCarrier(this.time-time,a)
+  if(this.viperRail!==undefined)this.stepViperRail(c,dt,a)
+  else{
+   this.step(dt)
+   this.advanceCarrier(this.time-time,a)
+  }
+  if(this.viperReturning&&c.primary!==s.primary){
+   this.cancelViperReturn(true)
+   this.note('Recovery assist stopped · Orbital frame changed','warn')
+  }
   // Never connect endpoints across a jump, an SOI change or a new craft.
   if(!nearbyFrame||s.destroyed||this.jump||this.time===time||this.carrier!==c||this.s!==s||
      s.primary!==frame||c.primary!==frame)return
   sweep.end.subVectors(s.p,c.p)
-  const hit=carrierImpact(c,sweep.start,sweep.end,sweep.attitude,s.q)
-  if(hit===undefined)return
+  const hit=carrierImpact(c,sweep.start,sweep.end,sweep.attitude,s.q,s.vehicle)
+  if(hit===undefined){
+   if(this.viperReturning){
+    if(!s.prop){this.cancelViperReturn(true);this.note('Recovery assist stopped · RCS propellant exhausted','warn')}
+    else if(this.viperRecoveryDistance<=.25&&this.carrierSpeed<=.01&&this.canRecoverViper){
+     this.cancelViperReturn(true);this.note('Recovery envelope reached · Ready for capture','good')
+    }
+   }
+   return
+  }
   // Stop at first contact in the carrier frame, even on a fast pass.
   s.p.lerpVectors(sweep.start,sweep.end,hit).add(c.p)
   s.q.slerp(sweep.attitude,1-hit)
   this.d=instruments(s,this.e)
   this.lastContact=s.u.distanceTo(c.u)
+  this.viperRail=undefined
   this.fail('Collision with '+carrierName(c.vehicle))
+ }
+ private stepViperRail(carrier:Craft,dt:number,gravity:V){
+  const age=this.viperRail!,ship=this.s,launch=VIPER_LAUNCH
+  const railsActive=age>=launch.readySeconds
+  const recoil=railsActive?launch.acceleration*ship.mass/(carrier.mass+ship.mass):0
+  const reaction=v(-.5*dt*recoil).applyQuaternion(carrier.q)
+  carrier.u.add(reaction)
+  this.e.at(this.time+dt)
+  this.advanceCarrier(dt,gravity)
+  if(carrier.destroyed){this.viperRail=undefined;this.fail('Catapult lost with Galactica');return}
+  carrier.u.add(reaction)
+  const end=age+dt,{p,u,q}=viperRailPose(carrier,end)
+  ship.primary=carrier.primary;ship.p.copy(p);ship.u.copy(u);ship.q.copy(q)
+  ship.load=railsActive?(launch.acceleration-recoil)/G0:0
+  ship.peakG=Math.max(ship.peakG,ship.load)
+  this.d=instruments(ship,this.e)
+  if(end>=launch.seconds-1e-10){
+   this.viperRail=undefined
+   this.note('Viper clear · Manual flight','good')
+  }else this.viperRail=end
  }
  private advanceCarrier(dt:number,a:V){
   const c=this.carrier
   if(!c||dt<=0)return
   coastCarrier(c,this.e,dt,a)
-  if(c.destroyed){this.carrier=undefined;this.note(c.destroyed,'warn')}
+  if(c.destroyed){this.carrier=undefined;this.cancelViperReturn(true);this.note(c.destroyed,'warn')}
  }
  private maxStep(){
   const {s,d,guidance:g}=this
+  if(this.viperRail!==undefined){
+   const {readySeconds,seconds}=VIPER_LAUNCH
+   return Math.min(.05,(this.viperRail<readySeconds?readySeconds:seconds)-this.viperRail)
+  }
+  if(this.viperReturning)return .05
+  if(g?.selene)return g.selene.maxStep
   if(isCompact(d.id)){
    // Far outside the compact-object exclusion zone, the inertial anchor
    // can remain the pulsar for light-years after the last planetary pass.
@@ -1282,6 +1459,7 @@ export class Flight{
   if(s.throttle>0&&!g&&rampingField(s))return 1/120
   if(s.onGround&&!g&&!s.throttle)return 15
   if(s.throttle>0||this.axes.lengthSq()||this.translation.lengthSq()||!g&&s.omega.lengthSq()>1e-7)return .033
+  if(s.vehicle==='viper'&&this.carrierDistance<1000)return .1
   if(g?.rendezvous)return g.rendezvous.maxStep(d,this.time)
   if(g?.arrival?.dropping&&!s.burn)return clamp(d.r/d.ve*.006,1.9,27)
   if(g?.arrival)return d.alt>120000?1.9:d.alt>16000?.67:d.alt>4600?.31:.12
@@ -1378,11 +1556,14 @@ export class Flight{
    }
   }
   if(s.vehicle!=='pl01')s.shieldOpen=false
-  if(!canLandVehicle(s.vehicle,!!d.b.atmos)||s.vehicle==='eagle'&&s.descent)s.gearDown=false
-  const lock=g?.rendezvous?.attitude??g?.arrival?.attitude??(requested?orient(requested.dir,requested.up):this.lock(s.control,d))
+  if(s.vehicle!=='viper'&&(!canLandVehicle(s.vehicle,!!d.b.atmos)||s.vehicle==='eagle'&&s.descent))s.gearDown=false
+  const viperReturn=this.viperReturning?this.carrier:undefined
+  const lock=viperReturn?viperRecoveryAttitude(viperReturn):g?.rendezvous?.attitude??g?.arrival?.attitude??(requested?orient(requested.dir,requested.up):this.lock(s.control,d))
   s.orient(dt,this.axes,lock,this.jetDemand)
   const cruise=g?.cruise?.engaged?g.cruise:undefined
-  const dir=cruise?.direction??(g?.arrival&&requested?requested.dir:s.forward)
+  const nose=s.forward
+  const gimbal=g?.selene&&requested&&nose.dot(requested.dir)>.99027 // within 8 degrees
+  const dir=cruise?.direction??((gimbal||g?.arrival)&&requested?requested.dir:nose)
   const aim=requested?dir.dot(requested.dir):1
   const precise=g?.solar||g?.burnPlan||g?.apsis?.burning||g?.plane?.burning||g?.inc!=null&&(g.stage==='circular'||g.stage==='insert')
   const limit=g?.rendezvous?(g.rendezvous.leg==='brake'?.992:.9999):s.deep?.approach?.9999999:precise ? .999997 : g?.transfer?.phase==='adjust'||g?.transfer?.phase==='tli' ? .9997 : .96
@@ -1428,6 +1609,10 @@ export class Flight{
   }
   const impulse=field?0:s.impulseFor(accel,dt)
   const thrust=dir.clone().multiplyScalar(impulse/dt)
+  if(viperReturn){
+   this.viperJets.copy(viperReturnJets(viperReturn,s))
+   thrust.addScaledVector(s.translate(this.viperJets,dt),1/dt)
+  }
   if(!g&&this.translation.lengthSq())thrust.addScaledVector(s.translate(this.translation,dt),1/dt)
   if(g?.rendezvous?.jets.lengthSq()&&this.guidance===g){
    const jets=g.rendezvous.nozzles.copy(g.rendezvous.jets).applyQuaternion(s.q.clone().invert()).multiplyScalar(s.mass/s.spec.rcs).clampLength(0,1)
@@ -1554,7 +1739,7 @@ export class Flight{
    }else s.q.copy(orient(f.n,f.east.clone().negate()))
    s.omega.set(0,0,0);s.releaseChutes();s.throttle=0
    this.d=instruments(s,e)
-   this.result=f.water?f.id==='titan'?'Splashdown in a methane lake':'Ocean splashdown':('Landed on '+f.b.name)
+   this.result=onPad(s,e)?'Selene Terminal · Pad 10B':f.water?f.id==='titan'?'Splashdown in a methane lake':'Ocean splashdown':('Landed on '+f.b.name)
    this.finish(this.result+' · '+this.lastContact.toFixed(1)+' m/s')
    return
   }

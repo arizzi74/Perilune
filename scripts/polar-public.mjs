@@ -20,7 +20,7 @@ const leave=async()=>{
 }
 const api=[]
 try{
- p.on('request',r=>{if(r.url().includes('/space/api/'))api.push(r.url())})
+ p.on('request',r=>{if(/\/api\//.test(new URL(r.url()).pathname))api.push(r.url())})
  await p.goto(base+'?aurora=jupiter&moon=io&pole=south',{waitUntil:'domcontentloaded'})
  await p.locator('#boot').waitFor({state:'detached'})
  await see('#polar-side span','South')

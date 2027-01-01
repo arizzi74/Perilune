@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {pilot} from './browser.mjs'
 
 const touch=process.env.MOBILE==='1'
-const {browser,p,context,open,errors,shot}=await pilot({width:touch?390:980,height:touch?820:636,touch,quality:'low'})
+const {browser,p,context,open,errors,shot,base}=await pilot({width:touch?390:980,height:touch?820:636,touch,quality:'low'})
 const urls=[]
 p.on('request',r=>urls.push(r.url()))
 const act=async action=>{
@@ -49,15 +49,15 @@ try{
   if(touch)await item.tap()
   else{await item.focus();await p.keyboard.press('Enter')}
  }
- assert.deepEqual(await p.evaluate(()=>window.opened),['/space/pilot-guide.pdf','/space/preview.mp4'])
+ assert.deepEqual(await p.evaluate(()=>window.opened),['pilot-guide.pdf','preview.mp4'].map(file=>new URL(file,base).pathname))
  assert.equal(await p.locator('#panel').getAttribute('data-kind'),'settings')
  console.log('Guide and preview launch only on request')
- const result=await p.evaluate(async()=>{
+ const result=await p.evaluate(async source=>{
   const video=document.createElement('video')
   if(!video.canPlayType('video/mp4; codecs="avc1.64001f"'))return 'No H.264 playback in this browser build'
   video.muted=true
   video.playsInline=true
-  video.src='/space/preview.mp4'
+  video.src=source
   document.body.appendChild(video)
   await video.play()
   await new Promise((ok,fail)=>{
@@ -68,7 +68,7 @@ try{
   const info=[video.duration,video.videoWidth,video.videoHeight,video.currentTime]
   video.pause();video.remove()
   return info
- })
+ },new URL('preview.mp4',base).href)
  if(Array.isArray(result)){
   assert.ok(Math.abs(result[0]-42)<.05)
   assert.deepEqual(result.slice(1,3),[1280,720])

@@ -50,7 +50,7 @@ try{
  const url=new URL(base)
  url.search=new URLSearchParams({start:'earth',renderer,vehicle:'asterion',heighliner:entry?'routes':'saturn',
   ...entry?{}:{linerAt:full?'.35':'.989',linerView:full?'forward':'aft'}})
- const filmURL=new URL('/space/tour.html?lesson=heighliners',base)
+ const filmURL=new URL('tour.html?lesson=heighliners',base)
  const response=await p.goto(film?filmURL.href:url.href,{waitUntil:'domcontentloaded'})
  assert.equal(response.status(),200)
  if(film){

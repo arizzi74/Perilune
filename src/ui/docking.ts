@@ -1,4 +1,5 @@
 import type {Flight} from '../sim/flight'
+import {viperRecoveryPosition} from '../sim/viper'
 import {portPosition} from '../sim/carrier'
 import {collisionIn} from '../sim/carrier-collision'
 import {TAU} from '../sim/math'
@@ -8,7 +9,7 @@ import {dist,fmt} from './icons'
 // approach point has exactly the same inertial velocity as its center.
 export function withinReach(f:Flight){
  const {carrier:c,s}=f
- return !!c&&!c.destroyed&&s.vehicle==='pl01'&&c.primary===s.primary&&!s.onGround&&
+ return !!c&&!c.destroyed&&(s.vehicle==='pl01'||s.vehicle==='viper'&&f.viperLaunchProgress===undefined)&&c.primary===s.primary&&!s.onGround&&
   !s.destroyed&&!f.ap&&!f.lap&&!f.jump&&!f.plunge&&f.d.alt>=f.d.b.atmos&&f.carrierDistance<=150000
 }
 const lookahead=30
@@ -21,11 +22,12 @@ export function approach(f:Flight){
  if(!withinReach(f))return
  const {s,carrier:c}=f
  const frame=s.q.clone().invert()
- const point=portPosition(c!).sub(s.p).applyQuaternion(frame)
+ const fighter=s.vehicle==='viper'
+ const point=(fighter?viperRecoveryPosition(c!):portPosition(c!)).sub(s.p).applyQuaternion(frame)
  const drift=s.u.clone().sub(c!.u).applyQuaternion(frame)
  const range=point.length()
  const closing=range>1e-4?drift.dot(point)/range:0
- return {point,drift,range,closing,speed:drift.length(),ready:f.canRecoverLander}
+ return {point,drift,range,closing,speed:drift.length(),ready:fighter?f.canRecoverViper:f.canRecoverLander}
 }
 
 type Reading=NonNullable<ReturnType<typeof approach>>
@@ -37,7 +39,7 @@ export function podStatus(r:Reading){
  return (r.closing>0?'Closing ':'Opening ')+(value>=1000?fmt(value/1000,1)+' km/s':fmt(value,value<10?2:value<100?1:0)+' m/s')
 }
 
-// Bottom-centre RCS instrument. Project onto the PL-01 right/up plane.
+// Bottom-centre RCS instrument. Project onto the ship’s right/up plane.
 // Negative local Z points through the nose. A separate pair of readouts
 // gives depth and axial speed, including motion directly along the axis.
 export function drawApproach(c:CanvasRenderingContext2D,r:Reading){
