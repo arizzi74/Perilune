@@ -371,7 +371,7 @@
 @media (max-width: 540px) {
  .hx-routes {
   width: calc(100vw - 18px);
-  max-height: calc(100dvh - max(18px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  max-height: calc(100dvh - max(18px, var(--top) + env(safe-area-inset-bottom)));
   border-radius: 12px;
  }
  .hx-frame {
@@ -597,7 +597,7 @@
 }
 @media(max-width:540px) {
  .hx-frame{
-  height:min(780px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  height:min(780px,calc(100dvh - 20px - var(--top) - env(safe-area-inset-bottom)));
   min-height:520px;
   padding-block:12px;gap:10px;
  }

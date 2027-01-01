@@ -69,6 +69,18 @@ try{
  assert.ok(command.y+command.height<=screenHeight&&screenHeight-command.y-command.height<40)
  assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),screenHeight)
 
+ const clear=async(selector,min=topInset+36)=>{
+  const box=await rect(selector)
+  assert.ok(box&&box.y>=min&&box.x>=0&&box.x+box.width<=p.viewportSize().width,selector+' '+JSON.stringify(box))
+ }
+ await p.evaluate(()=>controls.galaxy.open())
+ await clear('.gx-head')
+ await p.evaluate(()=>{controls.galaxy.close();controls.events.open()})
+ await clear('.ev-tools')
+ await p.evaluate(()=>{controls.events.close();controls.heighliner.open()})
+ await clear('[data-hx-close]')
+ await p.locator('[data-hx-close]').tap()
+
  // The Spacetime dialog lives outside the flight HUD. Its toolbar,
  // title and leave button must clear the same legacy iOS blur.
  await p.evaluate(()=>window.controls.spacetime.open('bridge',new URLSearchParams('pilot=1')))
@@ -120,6 +132,40 @@ try{
  await p.waitForFunction(()=>window.requestedAudioMode)
  assert.equal(await p.evaluate(()=>window.requestedAudioMode),'play-and-record')
  await p.waitForFunction(()=>navigator.audioSession.type==='playback')
+ // Land on Arrakis and walk out of the boarding lift.
+ await p.setViewportSize({width,height:screenHeight})
+ await p.goto(base+'?imperium=arrakis&district=palace&descent=1&vehicle=ornithopter&renderer=webgl',{waitUntil:'domcontentloaded'})
+ await p.waitForFunction(()=>window.view?.ready&&!document.querySelector('#boot'))
+ await p.evaluate(()=>{
+  flight.paused=false
+  flight.port.guide()
+  for(let i=0;i<360&&!flight.s.onGround;i++)flight.advance(.5)
+  view.rig.update(flight,0)
+  controls.imperium.update(true)
+  hud.update(true)
+ })
+ await p.locator('#imp-walk').tap()
+ for(const frames of [80,8]){
+  await p.locator('[data-eva=use]').tap()
+  await p.evaluate(n=>{
+   const draw=view.draw
+   try{
+    view.draw=f=>view.ground.update(f)
+    for(let i=0;i<n;i++)controls.eva.frame(.05)
+   }finally{view.draw=draw}
+  },frames)
+ }
+ assert.equal(await p.evaluate(()=>controls.eva.mode),'surface')
+ const checkWalk=async min=>{
+  await clear('.eva-title',min)
+  await clear('.eva-bar',min)
+  assert.ok((await rect('.eva-bar')).y<=min+2)
+ }
+ await checkWalk(topInset+36)
+ await p.evaluate(()=>document.documentElement.style.setProperty('--status-inset','0px'))
+ await checkWalk(14)
+ await p.setViewportSize({width:screenHeight,height:width})
+ await checkWalk(12)
  assert.deepEqual(errors,[])
  console.log('Home Screen viewport, screen wake lock, header clearance, sound playback and denied microphone recovery passed.')
 }finally{await browser.close()}
