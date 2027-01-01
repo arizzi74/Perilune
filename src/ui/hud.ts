@@ -181,7 +181,8 @@ export class Hud{
   this.update(true)
  }
  private markers(){
-  const {f,view}=this,cam=view.rig.camera,w=innerWidth,h=innerHeight
+  const {f,view}=this,cam=view.rig.camera
+  const w=view.canvas.clientWidth||innerWidth,h=view.canvas.clientHeight||innerHeight
   const project=(a:V)=>a.applyQuaternion(cam.quaternion.clone().invert())
   const rel=f.targetVector().sub(cam.position)
   const p=project(rel.clone().normalize()),factor=h*.5/Math.tan(cam.fov*Math.PI/360)

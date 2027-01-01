@@ -9,6 +9,9 @@ import {isPort,linerFrame,toBore,approachZ,type PassagePilot} from '../sim/heigh
 import {hasDedicatedDrive,isDuneVehicle,type VehicleId,type WarpShip} from '../sim/vehicles'
 import {clamp,seeded,smooth} from '../sim/math'
 import {ImperialAudio} from './imperial-audio'
+import {pwaStatus} from '../pwa'
+type AudioSessionType='playback'|'play-and-record'
+type AudioSessionNavigator=Navigator&{audioSession?:{type:string}}
 type Band={gain:GainNode,filter:BiquadFilterNode}
 type DriveVoice={
  active:boolean,trim:Band,plasma:Band,port:Band,starboard:Band,resonance:OscillatorNode,carrier:GainNode,
@@ -56,7 +59,23 @@ export class Sound{
  radio?:GainNode
  playing=new Set<AudioBufferSourceNode>()
  until=0
+ private capturing=false
+ private routeAudio(type:AudioSessionType){
+  if(typeof navigator==='undefined'||!pwaStatus().ios)return
+  try{
+   const session=(navigator as AudioSessionNavigator).audioSession
+   if(session&&session.type!==type)session.type=type
+  }catch{
+   // Older WebKit builds may expose the API without supporting both modes.
+  }
+ }
+ setVoiceCapture(active:boolean){
+  if(this.capturing===active)return
+  this.capturing=active
+  this.routeAudio(active?'play-and-record':'playback')
+ }
  async unlock(){
+  this.routeAudio(this.capturing?'play-and-record':'playback')
   if(!this.ctx){
    const ctx=this.ctx=new AudioContext({latencyHint:'interactive'})
    this.master=ctx.createGain();this.master.connect(ctx.destination)

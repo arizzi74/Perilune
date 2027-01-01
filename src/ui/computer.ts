@@ -427,6 +427,7 @@ export class Computer{
   this.source?.disconnect();this.worker?.disconnect()
   this.worker=undefined;this.source=undefined;this.stream=undefined
   this.gate=undefined
+  this.sound.setVoiceCapture(false)
  }
  cancel(){
   this.sequence++;this.active=false
@@ -525,6 +526,7 @@ export class Computer{
   this.voiceStatus('Connecting…')
   let stream:MediaStream|undefined
   try{
+   this.sound.setVoiceCapture(true)
    const run=this.sound.unlock().catch(()=>null)
    stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
    if(this.sequence!==seq){stream.getTracks().forEach(t=>t.stop());return}

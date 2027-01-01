@@ -5,7 +5,7 @@
  color-scheme:dark;--blue:#87eafa;--ice:#a9f3ff;--green:#94edc1;--white:#f5f9fd;--sub:#b1bfce;--muted:#93a3b5;--stroke:#bbd7f12b;--strokeb:#bbcde346;--glass:rgba(7,14,24,.87);--orange:#ffc07e;--red:#ff947d;
  --mono:"IBM Plex Mono",monospace;--edge:clamp(23px,3.05vw,68px);--bottom:clamp(20px,4.0vh,58px);--header:clamp(66px,9vh,94px);
  --left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));
- --top:env(safe-area-inset-top,0px);--foot:max(var(--bottom),env(safe-area-inset-bottom,0px));
+ --top:var(--status-inset);--foot:max(var(--bottom),env(safe-area-inset-bottom,0px));
  font-family:Inter,Arial,sans-serif;font-size:14px;font-synthesis:none;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -26,6 +26,11 @@ em{font-style:normal}
 #optical-image{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
 #space:active{cursor:grabbing}
 #viewport,#hud,#shading{position:fixed;inset:0;pointer-events:none}
+.ios-standalone{
+ /* The legacy system blur reaches past the reported top safe area. */
+ --top:max(12px,calc(var(--status-inset) + min(36px,var(--status-inset))));
+}
+.ios-standalone :is(#space,#optical-image,#viewport,#hud,#shading){bottom:auto;height:var(--flight-height)}
 #viewport{z-index:2}
 #shading{z-index:1;background:linear-gradient(to bottom,#01050af2 0%,rgba(2,7,15,.38) 9%,transparent 24%),linear-gradient(to top,#01050af5 0%,rgba(2,8,17,.74) 11%,rgba(2,9,17,.22) 23%,transparent 36%),radial-gradient(ellipse at 50% 46%,transparent 42%,#02070e40 85%,#02081077 100%)}
 #viewport button,#hud input,a,#panel,#approach,#data-expanded{pointer-events:auto}

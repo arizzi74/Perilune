@@ -1,5 +1,6 @@
 type Choice={outcome:'accepted'|'dismissed'}
 type InstallEvent=Event&{prompt():Promise<Choice|void>,userChoice:Promise<Choice>}
+type HomeScreenNavigator=Navigator&{standalone?:boolean}
 export type PwaStatus={installed:boolean,canInstall:boolean,ios:boolean,ready:boolean,update:boolean}
 
 const listeners=new Set<()=>void>()
@@ -9,7 +10,7 @@ let offer:InstallEvent|undefined
 let installed=false,ready=false,update=false
 
 export function pwaStatus():PwaStatus{
- const nav=typeof navigator==='undefined'?undefined:navigator as Navigator&{standalone?:boolean}
+ const nav=typeof navigator==='undefined'?undefined:navigator as HomeScreenNavigator
  const ios=!!nav&&(/iPad|iPhone|iPod/.test(nav.userAgent)||nav.platform==='MacIntel'&&nav.maxTouchPoints>1)
  const active=!!(installed||display?.matches||nav?.standalone)
  return {installed:active,canInstall:!!offer&&!active,ios,ready,update}
@@ -76,7 +77,14 @@ async function register(){
 }
 
 if(typeof window!=='undefined'){
- display?.addEventListener?.('change',changed)
+ const updateLayout=()=>{
+  const nav=navigator as HomeScreenNavigator
+  const active=pwaStatus().ios&&(display?.matches||nav.standalone===true)
+  if(typeof document!=='undefined')document.documentElement.classList.toggle('ios-standalone',active)
+ }
+ updateLayout()
+ display?.addEventListener?.('change',()=>{updateLayout();changed()})
+ window.addEventListener('pageshow',updateLayout)
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault()
   offer=event as InstallEvent

@@ -1,0 +1,72 @@
+// Run with npm run dev. TEST_ENGINE=webkit checks the same layout in WebKit.
+// The Linux browsers simulate iOS viewport measurements and the audio API.
+import assert from 'node:assert/strict'
+import {pilot} from './browser.mjs'
+
+const width=402,screenHeight=874,topInset=62
+const {p,base,browser,errors}=await pilot({local:true,touch:true,width,height:screenHeight,quality:'low'})
+try{
+ await p.addInitScript(()=>{
+  // Keep the instrument checks independent of 3D frame rate in CI.
+  const raf=requestAnimationFrame.bind(window)
+  window.requestAnimationFrame=callback=>callback.name==='animate'?0:raf(callback)
+  Object.defineProperties(navigator,{
+   userAgent:{configurable:true,value:'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15'},
+   standalone:{configurable:true,value:true},
+   audioSession:{configurable:true,value:{type:'auto'}}
+  })
+  // Reproduce the legacy Home Screen viewport split while leaving the
+  // production CSS formula in place.
+  document.addEventListener('DOMContentLoaded',()=>{
+   const style=Array.from(document.querySelectorAll('style')).find(el=>el.textContent.includes('--flight-height:100dvh'))
+   style.textContent=style.textContent.replaceAll('100dvh','812px').replaceAll('100lvh','874px')
+   document.documentElement.style.setProperty('--status-inset','62px')
+  },{once:true})
+ })
+ await p.goto(base+'?renderer=webgl',{waitUntil:'domcontentloaded'})
+ await p.waitForFunction(()=>window.view?.ready&&!document.querySelector('#boot'))
+ assert.equal(await p.locator('meta[name=apple-mobile-web-app-status-bar-style]').count(),0)
+ assert.equal(await p.locator('html').getAttribute('class'),'ios-standalone')
+
+ const rect=selector=>p.locator(selector).boundingBox()
+ const bar=await rect('#pwa-status-area')
+ assert.deepEqual(bar,{x:0,y:0,width,height:topInset})
+ assert.equal(await p.locator('#pwa-status-area').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(4, 9, 15)')
+ assert.ok((await rect('#top')).y>=topInset+36)
+ for(const layer of ['#space','#viewport','#hud','#shading']){
+  assert.equal((await rect(layer)).height,screenHeight,layer+' covers the full screen')
+ }
+ let command=await rect('#command')
+ assert.ok(command.y+command.height<=screenHeight&&screenHeight-command.y-command.height<40)
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),screenHeight)
+
+ // A fresh install gives the page a viewport below the native status bar.
+ // Neither the backing strip nor the layout should reserve that inset twice.
+ await p.setViewportSize({width,height:screenHeight-topInset})
+ await p.evaluate(()=>document.documentElement.style.setProperty('--status-inset','0px'))
+ assert.equal((await rect('#space')).height,screenHeight-topInset)
+ assert.equal((await rect('#viewport')).height,screenHeight-topInset)
+ assert.equal((await rect('#top')).y,12)
+ assert.equal((await rect('#pwa-status-area')).height,12)
+ await p.waitForFunction(()=>Math.abs(window.view.rig.camera.aspect-402/812)<.001)
+ assert.equal(await p.evaluate(()=>navigator.audioSession.type),'auto')
+
+ const tap=action=>p.locator('[data-action="'+action+'"]').filter({visible:true}).first().tap()
+ await tap('settings')
+ await tap('sounds')
+ await p.waitForFunction(()=>navigator.audioSession.type==='playback'&&window.controls.sound.ctx?.state==='running')
+ await p.evaluate(()=>{
+  Object.defineProperty(window.controls.computer.access,'valid',{get:()=>true})
+  navigator.mediaDevices.getUserMedia=async()=>{
+   window.requestedAudioMode=navigator.audioSession.type
+   throw new DOMException('Denied by test','NotAllowedError')
+  }
+ })
+ if(await p.locator('#panel').isVisible())await tap('close')
+ await tap('talk')
+ await p.waitForFunction(()=>window.requestedAudioMode)
+ assert.equal(await p.evaluate(()=>window.requestedAudioMode),'play-and-record')
+ await p.waitForFunction(()=>navigator.audioSession.type==='playback')
+ assert.deepEqual(errors,[])
+ console.log('Home Screen viewport, header clearance, sound playback and denied microphone recovery passed.')
+}finally{await browser.close()}

@@ -372,6 +372,7 @@ export class Controls{
    if(hud.showData&&!el.closest('#data-expanded,#data-btn,.bar-block'))hud.toggleData()
   })
   const unhold=(e:PointerEvent)=>{
+   if(e.type==='pointerup'&&e.pointerType==='touch'&&this.sound.ctx?.state!=='running')sound()
    const press=held.get(e.pointerId);if(!press)return
    held.delete(e.pointerId)
    if(![...held.values()].some(other=>other.code===press.code))this.hold(press.code,false)

@@ -191,6 +191,14 @@ export class View{
   this.scene.environmentIntensity=.48
   this.resize()
   window.addEventListener('resize',()=>this.resize())
+  // The installed iOS app can change its canvas size after the first paint.
+  let width=this.canvas.clientWidth,height=this.canvas.clientHeight
+  new ResizeObserver(([entry])=>{
+   const nextWidth=Math.round(entry.contentRect.width),nextHeight=Math.round(entry.contentRect.height)
+   if(nextWidth===width&&nextHeight===height)return
+   width=nextWidth;height=nextHeight
+   this.resize()
+  }).observe(this.canvas)
  }
  async init(){void this.ship.contactLighting();await this.maps.prime(this.quality);this.ready=true}
  resize(){
