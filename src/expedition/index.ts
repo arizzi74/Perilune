@@ -120,7 +120,11 @@ export class Expedition{
   p.addEventListener('change',e=>{
    const el=e.target as HTMLInputElement
    if(el.id==='ex-flight-file')void this.receiveFile(el)
-   else this.equipment.change(el)
+   else if(el.id==='ex-selene-audio'){
+    const file=el.files?.[0]
+    el.value=''
+    if(file)void this.changeSeleneMusic(file)
+   }else this.equipment.change(el)
   })
   p.addEventListener('input',e=>{
    const el=e.target as HTMLInputElement
@@ -133,6 +137,15 @@ export class Expedition{
     this.refresh()
    }
   })
+ }
+ private async changeSeleneMusic(file:File|null){
+  try{
+   await this.score.setSelene(file)
+   this.paint(true)
+   this.say(file?'Selene music saved on this device. Follow flight is on.':'Default Selene music restored.')
+  }catch(error){
+   this.say(error instanceof Error&&error.message.startsWith('Choose ')?error.message:'Unable to save this cue. Try an MP3 and allow browser storage.')
+  }
  }
  private async receiveFile(input:HTMLInputElement){
   const file=input.files?.[0]
@@ -435,6 +448,7 @@ export class Expedition{
    if(!incident||!emergency(f,incident.id)){this.say('This drill is unavailable.');return}
    this.paint();this.say(incident.help);return
   }
+  if(a==='restore-selene'){void this.changeSeleneMusic(null);return}
   if(a==='music')this.score.toggle()
   if(a==='cue'){
    if(!this.score.enabled)this.score.toggle(true)

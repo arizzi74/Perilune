@@ -1,3 +1,4 @@
+import {localScore} from './local-score'
 import {SECOND_SUN,swarmAge} from '../odyssey/state'
 import {galilean} from '../sim/jovian'
 import type {Sound} from '../ui/sound'
@@ -8,14 +9,29 @@ import {alarm,survival} from './survival'
 import {galaxyAddress} from './galaxy/ids'
 import {isExternalAddress} from './deep/systems'
 
-export const cues=['Traces','Meridian','Redshift','Aerobrake','Passage','Beyond','Penumbra'] as const
+export const cues=['Traces','Meridian','Redshift','Aerobrake','Passage','Beyond','Penumbra','Selene'] as const
 export type Cue=typeof cues[number]
 type Playing={cue:Cue,source:AudioBufferSourceNode,gain:GainNode,start:number,end:number,freeze?:number,synced:boolean}
+// Match the last 26 real seconds of the approach. The landing computer
+// changes time compression as it brakes. Leave the orchestra at concert pitch.
+export function seleneTime(f:Flight){
+ const approach=f.guidance?.selene
+ if(!approach?.onFinal||f.s.primary!=='moon'||f.jump||f.s.destroyed||f.s.onGround)return -1
+ const t=Math.max(0,approach.remaining)
+ // Below 50 m the physics engine enforces real time, even in auto.
+ const floor=f.s.vehicle==='eagle'?27.8:f.s.vehicle==='starship'?13.25:9.3
+ const auto=(t:number)=>
+  Math.min(t,9.3)+clamp(t-9.3,0,6.7)/1.5+clamp(t-16,0,21)/2.8+Math.max(0,t-37)/2.3
+ const seconds=f.autoTime?Math.min(t,floor)+auto(t)-auto(Math.min(t,floor)):
+  t/Math.max(1,f.actualRate)
+ return 26-seconds
+}
 export function soundtrack(f:Flight,galaxy=false,walking=false):Cue{
  const h=survival(f)
  if(galaxy)return 'Meridian'
  if(f.falling||isCompact(f.s.primary))return 'Redshift'
  if(f.jump)return 'Passage'
+ if(!walking&&seleneTime(f)>=0)return 'Selene'
  if(h&&alarm(h)||!walking&&!f.s.onGround&&(f.d.pressure>1e3||f.s.burn>.25||f.s.heat>1e5))return 'Aerobrake'
  const age=swarmAge(f)
  if(age>=0&&age<SECOND_SUN&&!f.s.deep&&(f.s.primary==='jupiter'||galilean(f.s.primary)))return 'Penumbra'
@@ -49,6 +65,21 @@ export class Score {
    if(Number.isFinite(item.level))this.level=clamp(item.level)
   }catch{}
  }
+ async setSelene(file:File|null){
+  if(file){
+   if(file.size>8*1024*1024)throw Error('Choose an audio file under 8 MB.')
+   await this.sound.unlock()
+   const clip=await this.sound.ctx!.decodeAudioData(await file.arrayBuffer())
+   if(clip.duration<27||clip.duration>35)throw Error('Choose a 27–35 second cue.')
+  }
+  await localScore(file?file.slice(0,file.size,file.type):null)
+  if(this.wanted==='Selene'){
+   this.seq++;this.loading?.abort();this.loading=undefined
+  }
+  if(this.active?.cue==='Selene')this.finish(.25)
+  this.retry=0
+  if(file){this.select();this.toggle(true)}
+ }
  get now(){return this.active?.cue}
  get output(){return this.main}
  remember(){
@@ -80,11 +111,15 @@ export class Score {
   this.ramp(cur,0,t,dt)
   cur.source.stop(t+dt+.02)
  }
+ private age(name:Cue,f:Flight){
+  return name==='Selene'?seleneTime(f):swarmAge(f)
+ }
  private syncCue(name:Cue,age:number){
+  if(name==='Selene')return !this.manual&&age>=0
   return name==='Penumbra'&&!this.manual&&age>=0&&age<SECOND_SUN
  }
  private start(ctx:AudioContext,name:Cue,clip:AudioBuffer,f:Flight){
-  const age=swarmAge(f),synced=this.syncCue(name,age)
+  const age=this.age(name,f),synced=this.syncCue(name,age)
   const offset=synced?Math.min(age,Math.max(0,clip.duration-.1)):0
   const t=ctx.currentTime,fade=synced?.32:this.active?(name==='Passage'?1.1:2.6):.88
   this.finish(fade)
@@ -121,8 +156,8 @@ export class Score {
    cur.source.playbackRate.value=1;cur.freeze=undefined
    this.ramp(cur,1,t,.032)
   }
-  const age=swarmAge(f)
-  if(cur.source.buffer&&f.actualRate===1&&Math.abs(t-cur.start-age)>1.3&&age<SECOND_SUN-1)
+  const age=this.age(cur.cue,f)
+  if(cur.source.buffer&&(cur.cue==='Selene'||f.actualRate===1)&&Math.abs(t-cur.start-age)>1.3&&age<SECOND_SUN-1)
    this.start(ctx,cur.cue,cur.source.buffer,f)
  }
  private async load(ctx:AudioContext,name:Cue,f:Flight){
@@ -131,9 +166,13 @@ export class Score {
   const controller=this.loading=new AbortController()
   this.wanted=name
   try{
-   const r=await fetch(import.meta.env.BASE_URL+'score/'+name.toLowerCase()+'.mp3',{signal:controller.signal})
-   if(!r.ok)throw Error()
-   const clip=await ctx.decodeAudioData(await r.arrayBuffer())
+   const local=name==='Selene'?await localScore().catch(()=>undefined):undefined
+   let clip=local?await ctx.decodeAudioData(await local.arrayBuffer()).catch(()=>undefined):undefined
+   if(!clip){
+    const r=await fetch(import.meta.env.BASE_URL+'score/'+name.toLowerCase()+'.mp3',{signal:controller.signal})
+    if(!r.ok)throw Error()
+    clip=await ctx.decodeAudioData(await r.arrayBuffer())
+   }
    if(this.seq!==seq||!this.enabled)return
    this.start(ctx,name,clip,f)
    this.error=false
@@ -155,17 +194,20 @@ export class Score {
   if(f.jump&&!this.jump)this.releaseAt=t+9
   this.jump=!!f.jump
   let goal=this.manual??soundtrack(f,galaxy,walking)
-  if(!this.manual&&t<this.releaseAt&&!f.falling&&!galaxy&&goal!=='Penumbra')goal='Passage'
+  if(!this.manual&&t<this.releaseAt&&!f.falling&&!galaxy&&goal!=='Penumbra'&&goal!=='Selene')goal='Passage'
   if(this.pending!==goal){
    this.pending=goal
-   this.defer=t+(this.manual||!this.active||goal==='Passage'||goal==='Redshift'||goal==='Penumbra'?0:goal==='Aerobrake'?.6:3)
+   this.defer=t+(this.manual||!this.active||goal==='Passage'||goal==='Redshift'||goal==='Penumbra'||goal==='Selene'?0:goal==='Aerobrake'?.6:3)
   }
-  if(t<this.defer||t<this.retry)return
+  if(t<this.defer||t<this.retry){
+   if(this.active?.cue==='Selene'&&this.active.synced&&this.active.freeze!==undefined&&!f.paused)this.finish(.05)
+   return
+  }
   if(this.loading&&this.wanted===goal)return
   if(this.active?.cue===goal){
    if(this.loading){this.seq++;this.loading.abort();this.loading=undefined}
    const cur=this.active,buffer=cur.source.buffer
-   if(cur.synced!==this.syncCue(goal,swarmAge(f))&&buffer)this.start(ctx,goal,buffer,f)
+   if(cur.synced!==this.syncCue(goal,this.age(goal,f))&&buffer)this.start(ctx,goal,buffer,f)
    else if(cur.synced)this.align(ctx,f,cur)
    else if(cur.end-t<2.8&&buffer)this.start(ctx,goal,buffer,f)
    return

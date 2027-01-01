@@ -191,11 +191,14 @@ export function lab(f:Flight,stellar:{spinning:boolean,motion:boolean}){
   row('go/science','FlaskConical','Flight model','Physics, limitations and scientific sources.'))
 }
 export function music(s:Score){
- const subtitles=['Earth orbit','Wide spaces','Compact objects','Atmospheric entry','Interdimensional jump','Intergalactic flight','Jovian ignition']
+ const subtitles=['Earth orbit','Wide spaces','Compact objects','Atmospheric entry','Interdimensional jump','Intergalactic flight','Jovian ignition','Selene · Pad 10B']
  return group('Soundtrack',s.enabled?'Music on':'Music off')+
- '<div class="ex-two"><section>'+stack(row('music','Music2','Original score','Crossfades during flight. Voice mode lowers the mix.',s.enabled),
+ '<div class="ex-two"><section>'+stack(row('music','Music2','Flight music','Crossfades during flight. Voice mode lowers the mix.',s.enabled),
  '<label class="ex-fader">Music volume<input type="range" min="0" max="100" step="1" value="'+Math.round(s.level*100)+'" id="ex-volume"><output>'+Math.round(s.level*100)+'%</output></label>')+
- '<p class="ex-caption" id="ex-playing" role="status"></p></section><section class="ex-stack ex-tracks">'+
+ '<p class="ex-caption" id="ex-playing" role="status"></p>'+
+ '<details><summary>Selene approach music</summary><p class="ex-caption">Choose a 27–35 second audio clip. It stays in this browser and plays during final approach with Follow flight.</p>'+
+ '<input style="max-width:100%" type="file" accept="audio/*" aria-label="Selene approach music" id="ex-selene-audio">'+
+ '<button data-ex="restore-selene">Restore default music</button></details></section><section class="ex-stack ex-tracks">'+
  ['Follow flight',...cues].map((name,n)=>'<button data-ex="cue/'+n+'" aria-pressed="'+(s.manual===cues[n-1])+'">'+
  i(n?'Play':'AudioWaveform',16)+'<strong>'+name+'</strong><em>'+(subtitles[n-1]||'Dynamic')+'</em></button>').join('')+'</section></div>'
 }
